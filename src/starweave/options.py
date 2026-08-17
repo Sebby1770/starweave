@@ -68,27 +68,49 @@ def inch_to_px(inches: float, dpi: int = DEFAULT_PRINT_DPI) -> int:
     return round(inches * dpi)
 
 
+LANDSCAPE_SUFFIX = "-landscape"
+
+
+def print_preset_names() -> list[str]:
+    """Portrait preset names plus their ``*-landscape`` twins (swapped w/h)."""
+
+    names: list[str] = []
+    for key in sorted(PRINT_PRESETS):
+        names.append(key)
+        names.append(f"{key}{LANDSCAPE_SUFFIX}")
+    return names
+
+
 def parse_print(spec: str, dpi: int = DEFAULT_PRINT_DPI) -> tuple[int, int]:
-    """Parse a print preset (``a4``, ``letter``, …) into pixel dimensions.
+    """Parse a print preset (``a4``, ``letter``, ``a4-landscape``, …) into pixels.
 
     Physical sizes are converted at ``dpi`` (96 by default, or 300 for print).
+    A ``-landscape`` suffix swaps width and height of the portrait preset.
     Wallpaper presets are intentionally not accepted here.
     """
 
     if dpi <= 0:
         raise ValueError("dpi must be greater than zero")
     key = spec.strip().lower()
+    landscape = False
+    if key.endswith(LANDSCAPE_SUFFIX):
+        landscape = True
+        key = key[: -len(LANDSCAPE_SUFFIX)]
     if key not in PRINT_PRESETS:
         raise ValueError(
             f"unknown print preset {spec!r}; choose from: "
-            + ", ".join(sorted(PRINT_PRESETS))
+            + ", ".join(print_preset_names())
         )
     width, height, unit = PRINT_PRESETS[key]
     if unit == "mm":
-        return mm_to_px(width, dpi), mm_to_px(height, dpi)
-    if unit == "in":
-        return inch_to_px(width, dpi), inch_to_px(height, dpi)
-    raise ValueError(f"unknown print unit {unit!r} for preset {key!r}")
+        px_w, px_h = mm_to_px(width, dpi), mm_to_px(height, dpi)
+    elif unit == "in":
+        px_w, px_h = inch_to_px(width, dpi), inch_to_px(height, dpi)
+    else:
+        raise ValueError(f"unknown print unit {unit!r} for preset {key!r}")
+    if landscape:
+        return px_h, px_w
+    return px_w, px_h
 
 
 @dataclass(frozen=True)
@@ -102,6 +124,9 @@ class RenderOptions:
     animate: bool = False
     #: When true, draw a corner micro-label with a short content hash.
     stamp: bool = False
+    #: When true, draw the content-hash fingerprint glyph. Also implied by
+    #: ``stamp`` so ``--stamp`` and ``--fingerprint`` both mark the poster.
+    fingerprint: bool = False
     #: Caption override drawn as a faint line under the title. ``None`` uses
     #: the world's deterministic epigraph.
     caption: str | None = None

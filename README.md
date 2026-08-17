@@ -64,9 +64,11 @@ starweave "deep field" --wallpaper 4k --out wall-4k.svg
 starweave "deep field" --wallpaper 1920x1080 --out wall-hd.svg
 starweave "deep field" --wallpaper desktop --out wall.svg
 
-# Print sizes (mm/in → px at 96 dpi, or 300 dpi).
+# Print sizes (mm/in → px at 96 dpi, or 300 dpi). Landscape swaps w/h.
 starweave "deep field" --print a4 --out a4.svg
+starweave "deep field" --print a4-landscape --out a4-wide.svg
 starweave "deep field" --print letter --dpi 300 --out letter-300.svg
+starweave "deep field" --print letter-landscape --out letter-wide.svg
 starweave "deep field" --print poster-18x24 --out poster.svg
 
 # Caption / epigraph under the title (omit --caption for a seed-stable line).
@@ -95,8 +97,20 @@ starweave compare "orbit coffee" "midnight compiler" --html compare.html
 echo "the long quiet between stars" > seed.txt
 starweave --seed-file seed.txt --out quiet.svg
 
-# Corner hash stamp + embedded content hash in metadata.
+# Corner hash stamp + optional 8×8 fingerprint glyph from the content hash.
 starweave "catalog entry" --stamp --out stamped.svg
+starweave "catalog entry" --fingerprint --out marked.svg
+
+# Local studio: real Python SHA-256 SVGs in the browser (127.0.0.1 only).
+starweave serve --port 8765
+# then open http://127.0.0.1:8765/  — preview is GET /render.svg?seed=…
+
+# Poster pack: one SVG per seed + manifest.json in a zip.
+starweave pack "orbit coffee" "midnight compiler" "tidal lock" --out pack.zip
+starweave --seed-list seeds.txt --pack pack.zip
+
+# Seed atlas: world name, features, constellation, epigraph.
+starweave atlas --seed-list seeds.txt --json atlas.json
 
 # Export the world as JSON (no render), or dump + render together.
 starweave "orbit coffee" --dump-world world.json
@@ -109,6 +123,7 @@ starweave palette-preview --out palettes.svg
 starweave "ember tide" --morph "glacial drift" --frames 9 --out morph.html
 
 # A self-contained web explorer — type a phrase, morph, save the SVG. No deps.
+# Opened as file:// it is a hint page; `starweave serve` wires it to /render.svg.
 starweave --explorer --out web/explorer.html
 
 # Hear the seed: deterministic WAV from the same World.
@@ -148,14 +163,15 @@ starweave "orbit coffee" --myth
 | `--out PATH` | Output file (`.svg`, or `.html` for galleries). |
 | `--width` / `--height` | Canvas size (default 1440×900). |
 | `--wallpaper SPEC` | Size preset (`desktop`, `1080p`, `1440p`, `4k`) or `WxH`. |
-| `--print PRESET` | Print size (`a4`, `a3`, `letter`, `tabloid`, `poster-18x24`). |
+| `--print PRESET` | Print size (`a4`, `a4-landscape`, `letter`, `poster-18x24`, …). |
 | `--dpi N` | DPI for `--print` (96 default, or 300). |
 | `--caption TEXT` | Epigraph under the title (default: deterministic 6–10 word line). |
 | `--stars` / `--planets` | Counts (the world scales density around these). |
 | `--palette NAME` | One of the built-ins, or `auto` to pick from the seed. |
 | `--variant N` | A different deterministic draw of the same seed. |
 | `--animate` | Emit an animated SVG (twinkle / drift / orbit). |
-| `--stamp` | Draw a corner micro-label with a short content hash. |
+| `--stamp` | Draw a corner micro-label with a short content hash (also paints the fingerprint). |
+| `--fingerprint` | Draw an 8×8 content-hash glyph (default posters stay hash-stable). |
 | `--only A,B` / `--without A,B` | Include or exclude layers by name. |
 | `--gallery [N]` | HTML contact sheet of N seed variants (default 6). |
 | `--gallery-palettes` | Gallery with one poster per palette. |
@@ -173,6 +189,9 @@ starweave "orbit coffee" --myth
 | `batch BASE --count N --out DIR` | Seed family `BASE#0`…`BASE#N-1` + index + manifest. |
 | `diff SEED_A SEED_B [--json]` | Compare World knobs / features between two seeds. |
 | `compare SEED_A SEED_B --html FILE` | Two posters + a World-diff table. |
+| `serve [--port 8765]` | Local studio on 127.0.0.1 (`/`, `/render.svg`, `/compare.html`). |
+| `pack SEED… --out ZIP` | Zip of SVGs + `manifest.json` (also `--seed-list` / `--pack`). |
+| `atlas --seed-list FILE --json FILE` | Catalogue: name, features, constellation, epigraph. |
 | `palette-preview --out FILE` | SVG swatch strip of every palette. |
 
 Ten palettes ship in the box: `aurora`, `ember`, `midnight`, `solar`, `rose`,
@@ -190,6 +209,7 @@ print(world.name, world.summary()["features"], world.epigraph)
 
 w, h = parse_wallpaper("4k")
 aw, ah = parse_print("a4")          # 794×1123 at 96 dpi
+lw, lh = parse_print("a4-landscape")  # 1123×794
 pw, ph = parse_print("letter", 300) # 2550×3300 at 300 dpi
 diff = diff_worlds(World.from_seed("a"), World.from_seed("b"))
 ```
@@ -207,6 +227,9 @@ src/starweave/
   palette_preview.py swatch-strip SVG for all palettes
   batch.py           seed-family rendering + manifest.json
   compare.py         two-poster HTML + World-diff table
+  serve.py           localhost studio (explorer + /render.svg)
+  pack.py            zip packs + manifest.json
+  atlas.py           seed catalogue (name, features, constellation, epigraph)
   epigraph.py        deterministic 6–10 word captions
   naming.py          catalogue names, captions, myths
   gallery.py         many posters on one HTML page

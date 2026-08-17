@@ -4,6 +4,31 @@ All notable changes to Starweave are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] — 2026-08-18
+
+Local studio server, poster packs, seed atlas, landscape prints, and an
+optional content-hash fingerprint — still pure stdlib.
+
+### Added
+- **`starweave serve [--port 8765]`** — stdlib `http.server` bound to
+  `127.0.0.1` only. `GET /` is the explorer, `GET /render.svg?seed=…` returns a
+  real `render_poster(...)` SVG, `GET /compare.html?a=…&b=…` is the existing
+  compare page.
+- **Landscape print presets** — `--print a4-landscape`, `letter-landscape`,
+  and the same suffix on every portrait preset (swaps width/height).
+- **Fingerprint glyph** — 8×8 mark from the content hash on stream
+  `"fingerprint"`. Drawn only with `--stamp` or `--fingerprint` so default
+  posters stay hash-stable.
+- **`starweave pack`** — zip one SVG per seed plus `manifest.json` (seed,
+  hash, palette, size). Also `--seed-list FILE --pack out.zip`.
+- **`starweave atlas --seed-list FILE --json atlas.json`** — catalogue of
+  world name, features, constellation name (when present), and epigraph.
+- Explorer: when opened via `serve`, the preview `<img>` and download hit
+  `/render.svg`. As `file://`, the page stays a static hint (`run starweave serve`).
+
+### Changed
+- Version **0.8.0**
+
 ## [0.7.0] — 2026-08-18
 
 Print sizes, named constellations, captions / epigraphs, and HTML compare —

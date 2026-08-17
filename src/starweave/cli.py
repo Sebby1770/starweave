@@ -6,6 +6,7 @@ import sys
 import webbrowser
 from pathlib import Path
 
+from .atlas import build_atlas
 from .batch import render_batch
 from .compare import render_compare_html
 from .gallery import cells_for, render_gallery
@@ -17,15 +18,17 @@ from .options import (
     DEFAULT_PRINT_DPI,
     DEFAULT_STARS,
     DEFAULT_WIDTH,
-    PRINT_PRESETS,
     WALLPAPER_PRESETS,
     RenderOptions,
     parse_print,
     parse_wallpaper,
+    print_preset_names,
 )
+from .pack import write_pack
 from .palette import CHOICES, PALETTES
 from .palette_preview import palette_preview_svg
 from .render import render_poster
+from .serve import DEFAULT_PORT, run_studio
 from .themes import THEME_CHOICES, THEMES, get_theme
 from .validate import validate_svg_file
 from .webexport import explorer_html
@@ -46,6 +49,12 @@ def main(argv: list[str] | None = None) -> int:
         return _run_validate_cmd(argv[1:])
     if argv and argv[0] == "compare":
         return _run_compare_cmd(argv[1:])
+    if argv and argv[0] == "serve":
+        return _run_serve_cmd(argv[1:])
+    if argv and argv[0] == "pack":
+        return _run_pack_cmd(argv[1:])
+    if argv and argv[0] == "atlas":
+        return _run_atlas_cmd(argv[1:])
 
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -81,8 +90,10 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(str(exc))
         args.palette = theme.palette
 
-    # Multi-seed list rendering: write one poster per line into --out dir.
+    # Multi-seed list: directory of SVGs, or a poster-pack zip via --pack.
     if getattr(args, "seed_list", None):
+        if getattr(args, "pack", None):
+            return _run_pack_from_namespace(args, parser)
         return _run_seed_list(args, parser)
 
     try:
@@ -188,6 +199,7 @@ def main(argv: list[str] | None = None) -> int:
             animate=args.animate,
             variant=args.variant,
             stamp=args.stamp,
+            fingerprint=bool(getattr(args, "fingerprint", False)),
             theme=theme_name,
             minify=bool(getattr(args, "minify", False)),
             layers=layers,
@@ -306,6 +318,7 @@ def _run_seed_list(args: argparse.Namespace, parser: argparse.ArgumentParser) ->
                 animate=args.animate,
                 variant=args.variant,
                 stamp=args.stamp,
+                fingerprint=bool(getattr(args, "fingerprint", False)),
                 theme=theme_name,
                 minify=bool(getattr(args, "minify", False)),
                 layers=layers,
@@ -361,7 +374,7 @@ def _run_batch_cmd(argv: list[str]) -> int:
         "--print",
         dest="print_size",
         metavar="PRESET",
-        help="Print size: a4, a3, letter, tabloid, poster-18x24 (overrides width/height).",
+        help="Print size: a4, a4-landscape, letter, … (overrides width/height).",
     )
     parser.add_argument(
         "--dpi",
@@ -376,6 +389,7 @@ def _run_batch_cmd(argv: list[str]) -> int:
     parser.add_argument("--animate", action="store_true")
     parser.add_argument("--no-title", action="store_true")
     parser.add_argument("--stamp", action="store_true", help="Draw corner hash stamp on each poster.")
+    parser.add_argument("--fingerprint", action="store_true", help="Draw corner content-hash glyph on each poster.")
     parser.add_argument("--minify", action="store_true", help="Collapse inter-tag whitespace in each SVG.")
     parser.add_argument("--no-index", action="store_true", help="Skip writing index.html.")
     parser.add_argument("--no-manifest", action="store_true", help="Skip writing manifest.json.")
@@ -399,6 +413,7 @@ def _run_batch_cmd(argv: list[str]) -> int:
         show_title=not args.no_title,
         animate=args.animate,
         stamp=args.stamp,
+        fingerprint=bool(getattr(args, "fingerprint", False)),
         caption=args.caption,
     )
     out_dir = Path(args.out)
@@ -426,6 +441,7 @@ def _run_batch_cmd(argv: list[str]) -> int:
                 show_title=opts.show_title,
                 animate=opts.animate,
                 stamp=opts.stamp,
+                fingerprint=opts.fingerprint,
                 theme=theme_name,
                 minify=args.minify,
                 caption=opts.caption,
@@ -490,7 +506,7 @@ def _run_compare_cmd(argv: list[str]) -> int:
         "--print",
         dest="print_size",
         metavar="PRESET",
-        help="Print size preset (a4, a3, letter, tabloid, poster-18x24).",
+        help="Print size preset (a4, a4-landscape, letter, …).",
     )
     parser.add_argument("--dpi", type=_positive_int, default=DEFAULT_PRINT_DPI)
     parser.add_argument("--stars", type=_positive_int, default=180)
@@ -522,6 +538,131 @@ def _run_compare_cmd(argv: list[str]) -> int:
     _write(output, html, args.open)
     if not args.quiet:
         print(f"Wrote {output}")
+    return 0
+
+
+def _run_serve_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave serve",
+        description="Local studio server (127.0.0.1 only). Explorer + /render.svg + /compare.html.",
+    )
+    parser.add_argument(
+        "--port",
+        type=_positive_int,
+        default=DEFAULT_PORT,
+        help=f"Port to bind (default {DEFAULT_PORT}). Host is always 127.0.0.1.",
+    )
+    parser.add_argument("--open", action="store_true", help="Open the studio in a browser.")
+    args = parser.parse_args(argv)
+    return run_studio(port=args.port, open_browser=args.open)
+
+
+def _pack_kwargs(args: argparse.Namespace) -> dict:
+    return {
+        "palette": args.palette,
+        "width": args.width,
+        "height": args.height,
+        "stars": getattr(args, "stars", DEFAULT_STARS),
+        "planets": getattr(args, "planets", DEFAULT_PLANETS),
+        "theme": getattr(args, "theme", None),
+        "stamp": bool(getattr(args, "stamp", False)),
+        "fingerprint": bool(getattr(args, "fingerprint", False)),
+        "caption": getattr(args, "caption", None),
+        "minify": bool(getattr(args, "minify", False)),
+        "title": getattr(args, "title", None),
+        "show_title": not getattr(args, "no_title", False),
+        "animate": bool(getattr(args, "animate", False)),
+    }
+
+
+def _run_pack_from_namespace(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    try:
+        seeds = _read_seed_list(Path(args.seed_list))
+    except ValueError as exc:
+        parser.error(str(exc))
+    _apply_canvas_size(args, parser)
+    dest = Path(args.pack)
+    write_pack(seeds, dest, **_pack_kwargs(args))
+    if not args.quiet:
+        print(f"Wrote {dest} ({len(seeds)} posters)")
+    return 0
+
+
+def _run_pack_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave pack",
+        description="Zip one SVG per seed plus manifest.json (seed, hash, palette, size).",
+    )
+    parser.add_argument("seeds", nargs="*", help="Seed phrases to pack.")
+    parser.add_argument("--seed-list", metavar="FILE", help="Read seeds, one per line.")
+    parser.add_argument("--out", dest="out", help="Output zip path.")
+    parser.add_argument("--pack", dest="pack", help="Alias of --out (output zip path).")
+    parser.add_argument("--palette", choices=CHOICES, default="aurora")
+    parser.add_argument("--theme", choices=THEME_CHOICES)
+    parser.add_argument("--width", type=_positive_int, default=DEFAULT_WIDTH)
+    parser.add_argument("--height", type=_positive_int, default=DEFAULT_HEIGHT)
+    parser.add_argument("--wallpaper", metavar="SPEC")
+    parser.add_argument("--print", dest="print_size", metavar="PRESET")
+    parser.add_argument("--dpi", type=_positive_int, default=DEFAULT_PRINT_DPI)
+    parser.add_argument("--stars", type=_positive_int, default=DEFAULT_STARS)
+    parser.add_argument("--planets", type=_positive_int, default=DEFAULT_PLANETS)
+    parser.add_argument("--title")
+    parser.add_argument("--caption")
+    parser.add_argument("--no-title", action="store_true")
+    parser.add_argument("--animate", action="store_true")
+    parser.add_argument("--stamp", action="store_true")
+    parser.add_argument("--fingerprint", action="store_true")
+    parser.add_argument("--minify", action="store_true")
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    dest = args.out or args.pack
+    if not dest:
+        parser.error("pack requires --out ZIP or --pack ZIP")
+    seeds: list[str] = list(args.seeds)
+    if args.seed_list:
+        try:
+            seeds.extend(_read_seed_list(Path(args.seed_list)))
+        except ValueError as exc:
+            parser.error(str(exc))
+    if not seeds:
+        parser.error("pack requires seed phrases or --seed-list FILE")
+    _apply_canvas_size(args, parser)
+    write_pack(seeds, Path(dest), **_pack_kwargs(args))
+    if not args.quiet:
+        print(f"Wrote {dest} ({len(seeds)} posters)")
+    return 0
+
+
+def _run_atlas_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave atlas",
+        description="Catalogue seeds: world name, features, constellation, epigraph.",
+    )
+    parser.add_argument("seeds", nargs="*", help="Seed phrases to catalogue.")
+    parser.add_argument("--seed-list", metavar="FILE", help="Read seeds, one per line.")
+    parser.add_argument("--json", metavar="FILE", required=True, help="Write atlas JSON to FILE.")
+    parser.add_argument("--palette", choices=CHOICES, default="aurora")
+    parser.add_argument("--variant", type=int, default=0)
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    seeds: list[str] = list(args.seeds)
+    if args.seed_list:
+        try:
+            seeds.extend(_read_seed_list(Path(args.seed_list)))
+        except ValueError as exc:
+            parser.error(str(exc))
+    if not seeds:
+        parser.error("atlas requires seed phrases or --seed-list FILE")
+    try:
+        rows = build_atlas(seeds, palette=args.palette, variant=args.variant)
+    except ValueError as exc:
+        parser.error(str(exc))
+    output = Path(args.json)
+    if str(output.parent) not in ("", "."):
+        output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(rows, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if not args.quiet:
+        print(f"Wrote {output} ({len(rows)} seeds)")
     return 0
 
 
@@ -577,6 +718,7 @@ def _run_gallery(args: argparse.Namespace, seed: str) -> int:
         show_title=not args.no_title,
         animate=args.animate,
         stamp=args.stamp,
+        fingerprint=bool(getattr(args, "fingerprint", False)),
         caption=getattr(args, "caption", None),
     )
     try:
@@ -647,6 +789,7 @@ def _run_morph(args: argparse.Namespace, seed: str) -> int:
         show_title=not args.no_title,
         animate=args.animate,
         stamp=args.stamp,
+        fingerprint=bool(getattr(args, "fingerprint", False)),
         caption=getattr(args, "caption", None),
     )
     minify = bool(getattr(args, "minify", False))
@@ -743,7 +886,7 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="SPEC",
         help=f"Wallpaper size: preset ({presets}) or WxH e.g. 1920x1080. Overrides --width/--height.",
     )
-    print_presets = ", ".join(sorted(PRINT_PRESETS))
+    print_presets = ", ".join(print_preset_names())
     parser.add_argument(
         "--print",
         dest="print_size",
@@ -766,7 +909,12 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--variant", type=int, default=0, help="Alternate deterministic draw of the same seed.")
     parser.add_argument("--animate", action="store_true", help="Emit an animated SVG (twinkle/drift/orbit).")
-    parser.add_argument("--stamp", action="store_true", help="Draw a corner micro-label with a short content hash.")
+    parser.add_argument("--stamp", action="store_true", help="Draw a corner micro-label with a short content hash (also paints the fingerprint glyph).")
+    parser.add_argument(
+        "--fingerprint",
+        action="store_true",
+        help="Draw an 8×8 content-hash glyph in the corner (also implied by --stamp).",
+    )
     parser.add_argument("--minify", action="store_true", help="Collapse inter-tag whitespace in SVG output.")
     parser.add_argument("--only", help="Comma-separated layers to keep (e.g. background,stars,title).")
     parser.add_argument("--without", help="Comma-separated layers to drop.")
@@ -795,6 +943,15 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--list-palettes", action="store_true", help="List palette names and exit.")
     parser.add_argument("--list-layers", action="store_true", help="List layer names and exit.")
     parser.add_argument("--list-themes", action="store_true", help="List theme packs and exit.")
+    parser.add_argument(
+        "--pack",
+        metavar="ZIP",
+        help="With --seed-list: write a poster pack zip (SVGs + manifest.json) instead of a directory.",
+    )
+    parser.epilog = (
+        "subcommands: serve [--port 8765] | pack SEED… --out pack.zip | "
+        "atlas --seed-list FILE --json atlas.json | batch | compare | diff | validate | palette-preview"
+    )
     return parser
 
 

@@ -822,6 +822,45 @@ def _four_point_star(cx: float, cy: float, r: float, fill: str, stroke: str) -> 
     )
 
 
+def _constellation_layout(
+    world: World, opts: RenderOptions
+) -> tuple[random.Random, list[tuple[float, float]], list[tuple[tuple[float, float], tuple[float, float]]], str]:
+    """Shared constellation RNG prefix: geometry + catalogue name.
+
+    The atlas reads the name with dummy canvas sizes; uniforms still consume
+    one roll each, so the label matches the painted asterism.
+    """
+
+    from . import naming
+
+    rng = world.stream("constellation")
+    w, h = opts.width, opts.height
+    n = rng.randint(5, 9)
+    cx = w * rng.uniform(0.24, 0.76)
+    cy = h * rng.uniform(0.18, 0.58)
+    rx = w * rng.uniform(0.10, 0.20)
+    ry = h * rng.uniform(0.08, 0.18)
+    raw = [(cx + rng.uniform(-rx, rx), cy + rng.uniform(-ry, ry)) for _ in range(n)]
+    ordered = _nearest_path(raw)
+    extra: list[tuple[tuple[float, float], tuple[float, float]]] = []
+    if n >= 6 and rng.random() < 0.7:
+        i = rng.randrange(0, n - 2)
+        j = rng.randrange(i + 2, n)
+        extra.append((ordered[i], ordered[j]))
+    catalog = naming.constellation_name(rng)
+    return rng, ordered, extra, catalog
+
+
+def constellation_catalog_name(world: World) -> str | None:
+    """Asterism catalogue label when the constellation feature is on."""
+
+    if not world.has("constellation"):
+        return None
+    dummy = RenderOptions(width=1440, height=900)
+    _, _, _, catalog = _constellation_layout(world, dummy)
+    return catalog
+
+
 class Constellation(Layer):
     """A named asterism of 5–9 connected stars plus a catalogue label.
 
@@ -834,23 +873,8 @@ class Constellation(Layer):
     requires = "constellation"
 
     def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
-        from . import naming
-
-        rng = self.rng(world)
+        rng, ordered, extra, catalog = _constellation_layout(world, opts)
         w, h = opts.width, opts.height
-        n = rng.randint(5, 9)
-        cx = w * rng.uniform(0.24, 0.76)
-        cy = h * rng.uniform(0.18, 0.58)
-        rx = w * rng.uniform(0.10, 0.20)
-        ry = h * rng.uniform(0.08, 0.18)
-        raw = [(cx + rng.uniform(-rx, rx), cy + rng.uniform(-ry, ry)) for _ in range(n)]
-        ordered = _nearest_path(raw)
-        extra: list[tuple[tuple[float, float], tuple[float, float]]] = []
-        if n >= 6 and rng.random() < 0.7:
-            i = rng.randrange(0, n - 2)
-            j = rng.randrange(i + 2, n)
-            extra.append((ordered[i], ordered[j]))
-        catalog = naming.constellation_name(rng)
         color = rng.choice(world.palette.accent)
         star_fill = rng.choice(world.palette.stars)
         gid = doc.ref("constellation")
@@ -1308,6 +1332,56 @@ class Stamp(Layer):
         )
 
 
+# --------------------------------------------------------------------------- #
+# Fingerprint glyph — optional 8×8 mark from the content hash
+# --------------------------------------------------------------------------- #
+class Fingerprint(Layer):
+    """Corner 8×8 glyph derived from the content hash.
+
+    Painted only when ``opts.stamp`` or ``opts.fingerprint`` is set so default
+    posters stay hash-stable. Geometry bits come from the hash; colour is
+    rolled on the independent ``fingerprint`` stream.
+    """
+
+    name = "fingerprint"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        if not (opts.stamp or opts.fingerprint):
+            return
+        from .scene import fingerprint_matrix
+
+        digest = str(doc.shared.get("fingerprint") or "")
+        if len(digest) < 16:
+            digest = digest.ljust(16, "0")
+        matrix = fingerprint_matrix(digest)
+        rng = self.rng(world)
+        color = rng.choice(world.palette.accent)
+        w, h = opts.width, opts.height
+        cell = max(1.6, min(w, h) * 0.0045)
+        gap = cell * 0.22
+        step = cell + gap
+        margin = max(14.0, min(w, h) * 0.018)
+        origin_x = w - margin - 8 * step + gap
+        origin_y = margin
+        gid = doc.ref("fingerprint")
+        parts = [
+            f'<g id="{gid}" class="fingerprint" data-fingerprint="{esc(digest[:16])}" '
+            f'opacity="0.55">'
+        ]
+        for row, cells in enumerate(matrix):
+            for col, bit in enumerate(cells):
+                if not bit:
+                    continue
+                x = origin_x + col * step
+                y = origin_y + row * step
+                parts.append(
+                    f'<rect x="{fmt(x)}" y="{fmt(y)}" width="{fmt(cell)}" '
+                    f'height="{fmt(cell)}" fill="{color}" rx="{fmt(cell * 0.18)}" />'
+                )
+        parts.append("</g>")
+        doc.add("\n".join(parts))
+
+
 #: Layers in paint order (back to front). Conditional layers self-skip.
 DEFAULT_LAYERS: tuple[Layer, ...] = (
     Background(),
@@ -1334,6 +1408,7 @@ DEFAULT_LAYERS: tuple[Layer, ...] = (
     Horizon(),
     Title(),
     Stamp(),
+    Fingerprint(),
 )
 
 #: Lookup by name, for the ``--only`` / ``--without`` CLI flags.

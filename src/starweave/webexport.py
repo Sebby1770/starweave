@@ -48,14 +48,15 @@ _HTML = r"""<!doctype html>
 <body>
 <div class="wrap">
   <h1>starweave</h1>
-  <div class="sub" id="sub">A phrase becomes a deterministic little universe. Type, morph, and watch the words steer the sky. Print-size query hint: <a href="?print=a4">?print=a4</a> · <a id="seedlink" href="?seed=the%20long%20quiet%20between%20stars">copy-seed</a></div>
+  <div class="sub" id="sub">A phrase becomes a deterministic little universe. Type, morph, and watch the words steer the sky. Print-size query hint: <a href="?print=a4">?print=a4</a> · <a id="seedlink" href="?seed=the%20long%20quiet%20between%20stars">copy-seed</a>. For real SHA-256 posters, run <code>starweave serve</code>.</div>
   <div class="row">
     <label>seed a<input id="sa" type="text" value="the long quiet between stars" autocomplete="off" size="30"></label>
     <label>seed b (morph target)<input id="sb" type="text" value="ember tide at the world's edge" autocomplete="off" size="30"></label>
     <label>print size
-      <select id="printsz" title="Print-size hint for the CLI (this page is a client-only morph UI)">
+      <select id="printsz" title="Print-size hint for the CLI and /render.svg">
         <option value="">default canvas</option>
         <option value="a4">A4</option>
+        <option value="a4-landscape">A4 landscape</option>
         <option value="a3">A3</option>
         <option value="letter">Letter</option>
         <option value="tabloid">Tabloid</option>
@@ -72,7 +73,7 @@ _HTML = r"""<!doctype html>
     <input id="t" type="range" min="0" max="100" value="0" step="1">
     <span class="lbl" id="tlbl">t = 0.00</span>
   </div>
-  <div class="stage" id="poster"></div>
+  <div class="stage" id="poster"><img id="live" alt="starweave poster" src="/render.svg?seed=the%20long%20quiet%20between%20stars" /></div>
   <div class="reading" id="reading"></div>
   <div class="foot">Deterministic: the same phrase always grows the same poster. A browser port of
     <a href="https://github.com/Sebby1770/starweave">Sebby1770/starweave</a> — the CLI also emits animated SVGs and galleries.</div>

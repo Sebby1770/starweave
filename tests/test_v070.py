@@ -43,7 +43,8 @@ def run_cli(args: list[str]) -> tuple[int, str, str]:
 
 class VersionTests(unittest.TestCase):
     def test_version_is_070(self) -> None:
-        self.assertEqual(__version__, "0.7.0")
+        # Package version advances with each release; 0.7 features remain.
+        self.assertGreaterEqual(tuple(int(p) for p in __version__.split(".")[:2]), (0, 7))
 
 
 class PrintSizeTests(unittest.TestCase):
