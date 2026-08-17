@@ -69,6 +69,7 @@ def render_batch(
             show_title=ro.show_title,
             animate=ro.animate,
             stamp=ro.stamp,
+            caption=ro.caption,
         )
         path.write_text(svg, encoding="utf-8")
         world = World.from_seed(seed, palette)

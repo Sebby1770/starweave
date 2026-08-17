@@ -4,6 +4,29 @@ All notable changes to Starweave are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] — 2026-08-18
+
+Print sizes, named constellations, captions / epigraphs, and HTML compare —
+still pure stdlib.
+
+### Added
+- **Print size presets** (`a4`, `a3`, `letter`, `tabloid`, `poster-18x24`) via
+  `--print a4`. Millimetres or inches convert to pixels at `--dpi` 96 (default)
+  or 300. Wallpaper presets are unchanged.
+- **`constellation` layer** — 5–9 connected stars plus a catalogue name on its
+  own `"constellation"` stream; World feature flag at ~35% odds (appended so
+  older feature rolls stay stable).
+- **`--caption`** — optional line under the title. When omitted, a
+  deterministic 6–10 word epigraph is composed from `epigraph.py` on stream
+  `"epigraph"`.
+- **`starweave compare "seed a" "seed b" --html out.html`** — two posters plus
+  a `diff_worlds` table.
+- Explorer: print-size select, epigraph chip, download SVG, copy-seed link
+  with a `?print=` query hint.
+
+### Changed
+- Version **0.7.0**
+
 ## [0.6.0] — 2026-07-21
 
 Pulsars, dust lanes, theme packs, multi-seed lists, SVG minify, validate,

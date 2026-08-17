@@ -51,6 +51,7 @@ def render_poster(
     theme: str | Theme | None = None,
     minify: bool = False,
     layers: tuple[Layer, ...] = DEFAULT_LAYERS,
+    caption: str | None = None,
 ) -> str:
     """Return a deterministic SVG poster for ``seed``.
 
@@ -60,6 +61,7 @@ def render_poster(
     ``stamp=True`` draws a corner micro-label with a short content hash.
     ``theme`` selects a fixed palette + intensity bias (overrides ``palette``).
     ``minify=True`` collapses inter-tag whitespace in the SVG.
+    ``caption`` overrides the deterministic epigraph drawn under the title.
     """
 
     _validate_positive("width", width)
@@ -84,6 +86,7 @@ def render_poster(
         show_title=show_title,
         animate=animate,
         stamp=stamp,
+        caption=caption,
     )
     svg = render_scene(world, opts, layers)
     if minify:

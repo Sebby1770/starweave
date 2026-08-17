@@ -24,6 +24,8 @@ def content_hash(world: World, opts: RenderOptions) -> str:
         f"{opts.width}x{opts.height}|s{opts.stars}|p{opts.planets}|"
         f"a{int(opts.animate)}|t{int(opts.show_title)}"
     )
+    if opts.caption:
+        material += f"|c{opts.caption}"
     return hashlib.sha256(material.encode()).hexdigest()[:10]
 
 
@@ -48,6 +50,8 @@ def build_document(
         "stamp": stamp,
         "world": world.summary(),
     }
+    if opts.caption is not None:
+        doc.metadata["caption"] = opts.caption
     return doc
 
 

@@ -10,6 +10,8 @@ for the morph — so it behaves like the real thing, in a page you can open or h
 
 from __future__ import annotations
 
+from pathlib import Path
+
 _HTML = r"""<!doctype html>
 <html lang="en">
 <head>
@@ -46,13 +48,24 @@ _HTML = r"""<!doctype html>
 <body>
 <div class="wrap">
   <h1>starweave</h1>
-  <div class="sub">A phrase becomes a deterministic little universe. Type, morph, and watch the words steer the sky.</div>
+  <div class="sub" id="sub">A phrase becomes a deterministic little universe. Type, morph, and watch the words steer the sky. Print-size query hint: <a href="?print=a4">?print=a4</a> · <a id="seedlink" href="?seed=the%20long%20quiet%20between%20stars">copy-seed</a></div>
   <div class="row">
     <label>seed a<input id="sa" type="text" value="the long quiet between stars" autocomplete="off" size="30"></label>
     <label>seed b (morph target)<input id="sb" type="text" value="ember tide at the world's edge" autocomplete="off" size="30"></label>
+    <label>print size
+      <select id="printsz" title="Print-size hint for the CLI (this page is a client-only morph UI)">
+        <option value="">default canvas</option>
+        <option value="a4">A4</option>
+        <option value="a3">A3</option>
+        <option value="letter">Letter</option>
+        <option value="tabloid">Tabloid</option>
+        <option value="poster-18x24">18×24 poster</option>
+      </select>
+    </label>
     <button id="shuffle" title="random phrase"><i>↻</i> shuffle</button>
     <button id="tune" title="play the seed's tune"><i>♪</i> play tune</button>
-    <button id="dl" title="download SVG"><i>↓</i> save svg</button>
+    <button id="copy" title="copy seed + print hint">copy seed</button>
+    <button id="dl" title="download SVG of the current view"><i>↓</i> download SVG</button>
   </div>
   <div class="ctrl">
     <button id="play">▶ play</button>
@@ -108,6 +121,28 @@ _HTML = r"""<!doctype html>
       NOU=['Lattice','Crown','Spindle','Harbor','Lantern','Meridian','Cradle','Atlas','Anchor','Threshold'],
       GRK=['Sigma','Theta','Omega','Lyra','Vega','Astra','Vesper','Caelum'];
   function cat(s){var r=rng(s,'name');return r()<0.5?(GRK[(r()*GRK.length)|0]+' '+NOU[(r()*NOU.length)|0]):('The '+ADJ[(r()*ADJ.length)|0]+' '+NOU[(r()*NOU.length)|0]);}
+  var PRINTS={'a4':'A4','a3':'A3','letter':'Letter','tabloid':'Tabloid','poster-18x24':'18×24 poster'};
+  var EPI_DET=['the','a','this','every','one'],EPI_ADJ=['quiet','hollow','gilded','frozen','distant','silent','ember','lunar','tidal','forgotten'],
+      EPI_NOUN=['harbor','meridian','lantern','threshold','lattice','shore','orbit','verge'],
+      EPI_VERB=['waits','holds','drifts','remembers','keeps','listens','burns','settles'],
+      EPI_PREP=['beyond','beneath','across','toward','among','after'],EPI_ADV=['still','slowly','always','barely','forever','softly'];
+  function epigraph(s){
+    var r=rng(s,'epigraph');function c(a){return a[(r()*a.length)|0];}
+    var n=6+((r()*5)|0),parts;
+    if(n<=6) parts=[c(EPI_DET),c(EPI_ADJ),c(EPI_NOUN),c(EPI_VERB),c(EPI_PREP),c(EPI_NOUN)];
+    else if(n===7) parts=[c(EPI_DET),c(EPI_ADJ),c(EPI_NOUN),c(EPI_VERB),c(EPI_PREP),c(EPI_DET),c(EPI_NOUN)];
+    else if(n===8) parts=[c(EPI_DET),c(EPI_ADJ),c(EPI_NOUN),c(EPI_ADV),c(EPI_VERB),c(EPI_PREP),c(EPI_DET),c(EPI_NOUN)];
+    else if(n===9) parts=[c(EPI_PREP),c(EPI_DET),c(EPI_ADJ),c(EPI_NOUN),c(EPI_DET),c(EPI_ADJ),c(EPI_NOUN),c(EPI_VERB),c(EPI_ADV)];
+    else parts=['we',c(EPI_ADV),c(EPI_VERB),c(EPI_DET),c(EPI_ADJ),c(EPI_NOUN),c(EPI_PREP),c(EPI_DET),c(EPI_ADJ),c(EPI_NOUN)];
+    return parts.join(' ');
+  }
+  function printQuery(sa,p){return '?seed='+encodeURIComponent(sa)+(p?'&print='+encodeURIComponent(p):'');}
+  function updateSub(){
+    var sa=$('sa').value||'starweave',p=$('printsz').value,label=p?(PRINTS[p]||p):'default canvas';
+    var hint=p?('starweave "'+sa+'" --print '+p):('starweave "'+sa+'"');
+    $('sub').innerHTML='A phrase becomes a deterministic little universe. Type, morph, and watch the words steer the sky. '+
+      'Print size <b>'+esc(label)+'</b> · <a id="seedlink" href="'+printQuery(sa,p)+'">copy-seed</a> · <code>'+esc(hint)+'</code>';
+  }
   function ch(r,a){return a[(r()*a.length)|0];}
   function f(n){return Math.round(n*10)/10;}
   function esc(t){return (''+t).slice(0,60).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -139,7 +174,8 @@ _HTML = r"""<!doctype html>
       s.push('<circle cx="'+f(mx+mr*0.35)+'" cy="'+f(my-mr*0.1)+'" r="'+f(mr*0.92)+'" fill="'+pal.bg[1]+'" opacity="0.25"/>');
       for(var c=0;c<5;c++){var a2=rm()*6.283,dd=rm()*mr*0.6;s.push('<circle cx="'+f(mx+Math.cos(a2)*dd)+'" cy="'+f(my+Math.sin(a2)*dd)+'" r="'+f(mr*(0.05+rm()*0.12))+'" fill="'+pal.bg[0]+'" opacity="0.3"/>');}}
     s.push('<text x="34" y="46" fill="'+pal.acc[0]+'" font-family="Avenir Next,Inter,sans-serif" font-size="13" letter-spacing="3" opacity="0.85">STARWEAVE · '+esc(tag.toUpperCase())+'</text>');
-    s.push('<text x="34" y="420" fill="#f8fafc" font-family="Avenir Next,Inter,sans-serif" font-size="34" font-weight="800">'+esc(title)+'</text>');
+    s.push('<text x="34" y="404" fill="#f8fafc" font-family="Avenir Next,Inter,sans-serif" font-size="34" font-weight="800">'+esc(title)+'</text>');
+    s.push('<text x="34" y="428" fill="#cbd5e1" font-family="Avenir Next,Inter,sans-serif" font-size="13" font-style="italic" opacity="0.55">'+esc(epigraph(struct))+'</text>');
     s.push('</svg>');
     return s.join('');
   }
@@ -153,22 +189,35 @@ _HTML = r"""<!doctype html>
     $('poster').innerHTML=lastSvg;
     var who=!sb?'':(t<=0?' · a':(t>=1?' · b':' · a→b'));
     $('tlbl').textContent='t = '+t.toFixed(2)+who;
-    var sem=kA.sem;
+    var sem=kA.sem, epi=epigraph(sa);
     $('reading').innerHTML=
       '<span class="chip">vowels <b>'+Math.round(sem.vowel_ratio*100)+'%</b></span>'+
       '<span class="chip">brightness <b>'+kn.bright.toFixed(2)+'</b></span>'+
       '<span class="chip">turbulence <b>'+kn.turb.toFixed(2)+'</b></span>'+
       '<span class="chip">density <b>'+kn.dens.toFixed(2)+'</b></span>'+
-      '<span class="chip">catalogue <b>'+esc(cat(sa))+'</b></span>';
+      '<span class="chip">catalogue <b>'+esc(cat(sa))+'</b></span>'+
+      '<span class="chip" id="epichip">epigraph <b>'+esc(epi)+'</b></span>';
+    updateSub();
   }
   function stop(){if(timer){clearInterval(timer);timer=null;}$('play').textContent='▶ play';}
   function play(){var dir=1;timer=setInterval(function(){var v=parseInt($('t').value,10)+dir*2.5;if(v>=100){v=100;dir=-1;}else if(v<=0){v=0;dir=1;}$('t').value=v;render();},45);$('play').textContent='❚❚ pause';}
   var POOL=['the long quiet between stars','ember tide','glacial drift','late night code','deep field','tidal lock','midnight compiler','solar flare','aurora oasis','a cold meridian'];
+  try{
+    var q=new URLSearchParams(location.search),qs=q.get('seed'),qp=q.get('print');
+    if(qs) $('sa').value=qs;
+    if(qp && PRINTS[qp]) $('printsz').value=qp;
+  }catch(e){}
   $('sa').addEventListener('input',function(){stop();render();});
   $('sb').addEventListener('input',function(){stop();render();});
   $('t').addEventListener('input',function(){stop();render();});
+  $('printsz').addEventListener('change',function(){stop();render();});
   $('play').addEventListener('click',function(){timer?stop():play();});
   $('shuffle').addEventListener('click',function(){$('sa').value=POOL[(Math.random()*POOL.length)|0];$('t').value=0;stop();render();});
+  $('copy').addEventListener('click',function(){
+    var sa=$('sa').value||'starweave',p=$('printsz').value;
+    var cmd='starweave '+JSON.stringify(sa)+(p?' --print '+p:'');
+    if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(cmd);
+  });
   // --- sonification: the same World scores a tune (mirrors sonify.py) ---
   var SCALES={serene:[0,2,4,7,9],radiant:[0,2,4,5,7,9,11],turbulent:[0,2,3,5,7,9,10],glacial:[0,3,5,7,10],balanced:[0,2,3,5,7,8,10]};
   var actx=null;
@@ -198,4 +247,7 @@ _HTML = r"""<!doctype html>
 def explorer_html() -> str:
     """Return the complete standalone explorer page."""
 
+    bundled = Path(__file__).resolve().parents[2] / "web" / "explorer.html"
+    if bundled.is_file():
+        return bundled.read_text(encoding="utf-8")
     return _HTML

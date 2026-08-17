@@ -794,6 +794,98 @@ class Constellations(Layer):
 
 
 # --------------------------------------------------------------------------- #
+# Named constellation — 5–9 linked stars on their own stream
+# --------------------------------------------------------------------------- #
+def _nearest_path(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    remaining = list(points)
+    remaining.sort(key=lambda p: (p[0], p[1]))
+    ordered = [remaining.pop(0)]
+    while remaining:
+        lx, ly = ordered[-1]
+        idx = min(
+            range(len(remaining)),
+            key=lambda i: (remaining[i][0] - lx) ** 2 + (remaining[i][1] - ly) ** 2,
+        )
+        ordered.append(remaining.pop(idx))
+    return ordered
+
+
+def _four_point_star(cx: float, cy: float, r: float, fill: str, stroke: str) -> str:
+    pts: list[str] = []
+    for i in range(8):
+        ang = -math.pi / 2 + i * (math.pi / 4)
+        rad = r if i % 2 == 0 else r * 0.38
+        pts.append(f"{fmt(cx + math.cos(ang) * rad)},{fmt(cy + math.sin(ang) * rad)}")
+    return (
+        f'<polygon points="{" ".join(pts)}" fill="{fill}" stroke="{stroke}" '
+        f'stroke-width="0.4" opacity="0.92" />'
+    )
+
+
+class Constellation(Layer):
+    """A named asterism of 5–9 connected stars plus a catalogue label.
+
+    Entirely driven by the ``constellation`` stream so the starfield (and the
+    older ``constellations`` polyline layer) stay stable when this feature
+    flips. Gated by ``world.has("constellation")`` (~35% of posters).
+    """
+
+    name = "constellation"
+    requires = "constellation"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        from . import naming
+
+        rng = self.rng(world)
+        w, h = opts.width, opts.height
+        n = rng.randint(5, 9)
+        cx = w * rng.uniform(0.24, 0.76)
+        cy = h * rng.uniform(0.18, 0.58)
+        rx = w * rng.uniform(0.10, 0.20)
+        ry = h * rng.uniform(0.08, 0.18)
+        raw = [(cx + rng.uniform(-rx, rx), cy + rng.uniform(-ry, ry)) for _ in range(n)]
+        ordered = _nearest_path(raw)
+        extra: list[tuple[tuple[float, float], tuple[float, float]]] = []
+        if n >= 6 and rng.random() < 0.7:
+            i = rng.randrange(0, n - 2)
+            j = rng.randrange(i + 2, n)
+            extra.append((ordered[i], ordered[j]))
+        catalog = naming.constellation_name(rng)
+        color = rng.choice(world.palette.accent)
+        star_fill = rng.choice(world.palette.stars)
+        gid = doc.ref("constellation")
+
+        parts = [
+            f'<g id="{gid}" fill="none" stroke-linecap="round" '
+            f'stroke-linejoin="round">'
+        ]
+        path = " ".join(
+            f"{'M' if i == 0 else 'L'} {fmt(x)} {fmt(y)}"
+            for i, (x, y) in enumerate(ordered)
+        )
+        parts.append(
+            f'<path d="{path}" stroke="{color}" stroke-width="1.15" opacity="0.55" />'
+        )
+        for (x1, y1), (x2, y2) in extra:
+            parts.append(
+                f'<line x1="{fmt(x1)}" y1="{fmt(y1)}" x2="{fmt(x2)}" y2="{fmt(y2)}" '
+                f'stroke="{color}" stroke-width="0.9" opacity="0.35" />'
+            )
+        for x, y in ordered:
+            r = rng.uniform(2.2, 4.4)
+            parts.append(_four_point_star(x, y, r, star_fill, color))
+        lx, ly = max(ordered, key=lambda p: p[0])
+        parts.append(
+            f'<text x="{fmt(lx + 8)}" y="{fmt(ly - 8)}" fill="{color}" '
+            f'font-family="Avenir Next, Inter, Segoe UI, sans-serif" '
+            f'font-size="{fmt(max(10, w * 0.011))}" letter-spacing="1.6" '
+            f'opacity="0.72">{esc(catalog.upper())}</text>'
+        )
+        parts.append("</g>")
+        doc.add("\n".join(parts))
+
+
+# --------------------------------------------------------------------------- #
 # Comets / shooting stars
 # --------------------------------------------------------------------------- #
 class Comets(Layer):
@@ -1156,10 +1248,19 @@ class Title(Layer):
         safe_seed = esc(world.seed[:96])
         catalogue = esc(world.name.upper())
         caption = esc(world.caption[:90])
+        line = opts.caption if opts.caption is not None else world.epigraph
+        safe_epi = esc((line or "")[:96])
         accent = world.palette.accent[0]
         x = max(40, w * 0.045)
-        y = h - max(56, h * 0.09)
+        y = h - max(80, h * 0.12)
         tag_size = max(11, w * 0.0115)
+        epi_markup = ""
+        if safe_epi:
+            epi_markup = (
+                f'<text x="{fmt(x)}" y="{fmt(y + 24)}" fill="#cbd5e1" '
+                f'font-size="{fmt(max(11, w * 0.011))}" opacity="0.48" '
+                f'font-style="italic" letter-spacing="0.6">{safe_epi}</text>'
+            )
         doc.add(
             f'<g font-family="Avenir Next, Inter, Segoe UI, sans-serif">'
             f'<text x="{fmt(x)}" y="{fmt(max(34, h * 0.06))}" fill="{accent}" '
@@ -1167,9 +1268,10 @@ class Title(Layer):
             f'STARWEAVE · {catalogue}</text>'
             f'<text x="{fmt(x)}" y="{fmt(y)}" fill="#f8fafc" '
             f'font-size="{fmt(max(32, w * 0.044))}" font-weight="800">{safe_title}</text>'
-            f'<text x="{fmt(x)}" y="{fmt(y + 30)}" fill="{accent}" '
+            f'{epi_markup}'
+            f'<text x="{fmt(x)}" y="{fmt(y + 46)}" fill="{accent}" '
             f'font-size="{fmt(max(13, w * 0.013))}" opacity="0.88">seed: {safe_seed}</text>'
-            f'<text x="{fmt(x)}" y="{fmt(y + 52)}" fill="#cbd5e1" '
+            f'<text x="{fmt(x)}" y="{fmt(y + 68)}" fill="#cbd5e1" '
             f'font-size="{fmt(max(12, w * 0.0115))}" opacity="0.7" font-style="italic">{caption}</text>'
             f'</g>'
         )
@@ -1224,6 +1326,7 @@ DEFAULT_LAYERS: tuple[Layer, ...] = (
     Orbits(),
     Starfield(),
     Constellations(),
+    Constellation(),
     Comets(),
     Planets(),
     Satellite(),

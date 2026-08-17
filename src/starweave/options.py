@@ -8,14 +8,27 @@ DEFAULT_WIDTH = 1440
 DEFAULT_HEIGHT = 900
 DEFAULT_STARS = 300
 DEFAULT_PLANETS = 4
+DEFAULT_PRINT_DPI = 96
 
-#: Named desktop wallpaper size presets (WxH).
+#: Named desktop wallpaper size presets (WxH). Independent of print presets.
 WALLPAPER_PRESETS: dict[str, tuple[int, int]] = {
     "desktop": (1920, 1080),
     "1080p": (1920, 1080),
     "1440p": (2560, 1440),
     "4k": (3840, 2160),
 }
+
+#: Print page sizes as ``(width, height, unit)`` where unit is ``mm`` or ``in``.
+#: Converted to pixels via :func:`parse_print` at 96 or 300 dpi (default 96).
+PRINT_PRESETS: dict[str, tuple[float, float, str]] = {
+    "a4": (210.0, 297.0, "mm"),
+    "a3": (297.0, 420.0, "mm"),
+    "letter": (8.5, 11.0, "in"),
+    "tabloid": (11.0, 17.0, "in"),
+    "poster-18x24": (18.0, 24.0, "in"),
+}
+
+MM_PER_INCH = 25.4
 
 
 def parse_wallpaper(spec: str) -> tuple[int, int]:
@@ -43,6 +56,41 @@ def parse_wallpaper(spec: str) -> tuple[int, int]:
     )
 
 
+def mm_to_px(mm: float, dpi: int = DEFAULT_PRINT_DPI) -> int:
+    """Convert millimetres to CSS/print pixels at ``dpi``."""
+
+    return round(mm / MM_PER_INCH * dpi)
+
+
+def inch_to_px(inches: float, dpi: int = DEFAULT_PRINT_DPI) -> int:
+    """Convert inches to CSS/print pixels at ``dpi``."""
+
+    return round(inches * dpi)
+
+
+def parse_print(spec: str, dpi: int = DEFAULT_PRINT_DPI) -> tuple[int, int]:
+    """Parse a print preset (``a4``, ``letter``, …) into pixel dimensions.
+
+    Physical sizes are converted at ``dpi`` (96 by default, or 300 for print).
+    Wallpaper presets are intentionally not accepted here.
+    """
+
+    if dpi <= 0:
+        raise ValueError("dpi must be greater than zero")
+    key = spec.strip().lower()
+    if key not in PRINT_PRESETS:
+        raise ValueError(
+            f"unknown print preset {spec!r}; choose from: "
+            + ", ".join(sorted(PRINT_PRESETS))
+        )
+    width, height, unit = PRINT_PRESETS[key]
+    if unit == "mm":
+        return mm_to_px(width, dpi), mm_to_px(height, dpi)
+    if unit == "in":
+        return inch_to_px(width, dpi), inch_to_px(height, dpi)
+    raise ValueError(f"unknown print unit {unit!r} for preset {key!r}")
+
+
 @dataclass(frozen=True)
 class RenderOptions:
     width: int = DEFAULT_WIDTH
@@ -54,3 +102,6 @@ class RenderOptions:
     animate: bool = False
     #: When true, draw a corner micro-label with a short content hash.
     stamp: bool = False
+    #: Caption override drawn as a faint line under the title. ``None`` uses
+    #: the world's deterministic epigraph.
+    caption: str | None = None

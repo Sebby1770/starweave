@@ -23,9 +23,10 @@ stack of **Layers** then paints that world onto an SVG document:
                     │ turbulence,             │ clusters, blackhole,    │ animated
                     │ features{galaxy,moon,   │ wormhole, supernova,    │ gallery
                     │  blackhole,wormhole,    │ galaxy, orbits, stars,  │ batch
-                    │  satellite,supernova…}  │ planets, satellite,     │ wallpaper
-                    │ name "Sigma Lyrae"      │ moon, horizon, title,
-                    └ stream("stars") …       │ stamp
+                    │  satellite,supernova,   │ planets, satellite,     │ wallpaper
+                    │  constellation…}        │ constellation, moon,    │ print
+                    │ name "Sigma Lyrae"      │ horizon, title, stamp
+                    └ stream("stars") …
 ```
 
 Two properties fall out of that design:
@@ -63,6 +64,14 @@ starweave "deep field" --wallpaper 4k --out wall-4k.svg
 starweave "deep field" --wallpaper 1920x1080 --out wall-hd.svg
 starweave "deep field" --wallpaper desktop --out wall.svg
 
+# Print sizes (mm/in → px at 96 dpi, or 300 dpi).
+starweave "deep field" --print a4 --out a4.svg
+starweave "deep field" --print letter --dpi 300 --out letter-300.svg
+starweave "deep field" --print poster-18x24 --out poster.svg
+
+# Caption / epigraph under the title (omit --caption for a seed-stable line).
+starweave "tidal lock" --caption "we keep a lantern for the long dark" --out captioned.svg
+
 # Let the seed choose its own signature palette.
 starweave "tidal lock" --palette auto
 
@@ -78,6 +87,9 @@ starweave batch "deep field" --count 12 --out family/
 # Compare two seeds in World-space (knobs, features, reading).
 starweave diff "orbit coffee" "midnight compiler"
 starweave diff "orbit coffee" "midnight compiler" --json
+
+# Two posters + a World-diff table as a single HTML page.
+starweave compare "orbit coffee" "midnight compiler" --html compare.html
 
 # Read the seed phrase from a file.
 echo "the long quiet between stars" > seed.txt
@@ -113,7 +125,8 @@ starweave "minimal" --only background,stars,wormhole,title
 starweave --reproduce poster.svg --out again.svg
 ```
 
-Some seeds host a **wormhole** (concentric funnel rings into a dark throat), a
+Some seeds host a **named constellation** (5–9 linked stars and a catalogue
+label), a **wormhole** (concentric funnel rings into a dark throat), a
 **black hole**, a **satellite** docked near a planet, a **supernova remnant**,
 denser **nebula clusters**, a **strange attractor**, or an **L-system filament**
 — each on its own stream so the rest of the sky never jitters when a feature flips.
@@ -135,6 +148,9 @@ starweave "orbit coffee" --myth
 | `--out PATH` | Output file (`.svg`, or `.html` for galleries). |
 | `--width` / `--height` | Canvas size (default 1440×900). |
 | `--wallpaper SPEC` | Size preset (`desktop`, `1080p`, `1440p`, `4k`) or `WxH`. |
+| `--print PRESET` | Print size (`a4`, `a3`, `letter`, `tabloid`, `poster-18x24`). |
+| `--dpi N` | DPI for `--print` (96 default, or 300). |
+| `--caption TEXT` | Epigraph under the title (default: deterministic 6–10 word line). |
 | `--stars` / `--planets` | Counts (the world scales density around these). |
 | `--palette NAME` | One of the built-ins, or `auto` to pick from the seed. |
 | `--variant N` | A different deterministic draw of the same seed. |
@@ -156,6 +172,7 @@ starweave "orbit coffee" --myth
 | `--list-palettes` / `--list-layers` | Discoverability. |
 | `batch BASE --count N --out DIR` | Seed family `BASE#0`…`BASE#N-1` + index + manifest. |
 | `diff SEED_A SEED_B [--json]` | Compare World knobs / features between two seeds. |
+| `compare SEED_A SEED_B --html FILE` | Two posters + a World-diff table. |
 | `palette-preview --out FILE` | SVG swatch strip of every palette. |
 
 Ten palettes ship in the box: `aurora`, `ember`, `midnight`, `solar`, `rose`,
@@ -164,14 +181,16 @@ Ten palettes ship in the box: `aurora`, `ember`, `midnight`, `solar`, `rose`,
 ## Library use
 
 ```python
-from starweave import render_poster, World, diff_worlds, parse_wallpaper
+from starweave import render_poster, World, diff_worlds, parse_wallpaper, parse_print
 
 svg = render_poster("late night code", palette="auto", animate=True, stamp=True)
 
 world = World.from_seed("late night code", "auto")
-print(world.name, world.summary()["features"])
+print(world.name, world.summary()["features"], world.epigraph)
 
 w, h = parse_wallpaper("4k")
+aw, ah = parse_print("a4")          # 794×1123 at 96 dpi
+pw, ph = parse_print("letter", 300) # 2550×3300 at 300 dpi
 diff = diff_worlds(World.from_seed("a"), World.from_seed("b"))
 ```
 
@@ -183,10 +202,12 @@ src/starweave/
   layers.py          composable Layer classes painted back-to-front
   scene.py           World + layers -> SvgDoc (+ content hash stamp)
   svg.py             SVG document builder
-  options.py         RenderOptions + wallpaper presets
+  options.py         RenderOptions + wallpaper / print presets
   palette.py         ten palettes + deterministic "auto"
   palette_preview.py swatch-strip SVG for all palettes
   batch.py           seed-family rendering + manifest.json
+  compare.py         two-poster HTML + World-diff table
+  epigraph.py        deterministic 6–10 word captions
   naming.py          catalogue names, captions, myths
   gallery.py         many posters on one HTML page
   ascii_art.py       terminal star-art
