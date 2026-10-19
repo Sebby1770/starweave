@@ -48,9 +48,12 @@ def render_poster(
     animate: bool = False,
     variant: int = 0,
     stamp: bool = False,
+    fingerprint: bool = False,
     theme: str | Theme | None = None,
     minify: bool = False,
     layers: tuple[Layer, ...] = DEFAULT_LAYERS,
+    caption: str | None = None,
+    sector_stamp: bool = False,
 ) -> str:
     """Return a deterministic SVG poster for ``seed``.
 
@@ -58,8 +61,11 @@ def render_poster(
     the whole world to a different (still deterministic) draw of the same seed.
     ``animate=True`` emits a self-contained animated SVG (twinkle/drift/orbit).
     ``stamp=True`` draws a corner micro-label with a short content hash.
+    ``fingerprint=True`` (or ``stamp=True``) draws an 8×8 content-hash glyph.
     ``theme`` selects a fixed palette + intensity bias (overrides ``palette``).
     ``minify=True`` collapses inter-tag whitespace in the SVG.
+    ``caption`` overrides the deterministic epigraph drawn under the title.
+    ``sector_stamp=True`` embeds sector ra/dec in metadata (default off).
     """
 
     _validate_positive("width", width)
@@ -84,6 +90,9 @@ def render_poster(
         show_title=show_title,
         animate=animate,
         stamp=stamp,
+        fingerprint=fingerprint,
+        caption=caption,
+        sector_stamp=sector_stamp,
     )
     svg = render_scene(world, opts, layers)
     if minify:

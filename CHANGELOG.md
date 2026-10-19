@@ -4,6 +4,127 @@ All notable changes to Starweave are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-10-20
+
+A local catalogue of renders. The database stores metadata only — not SVG
+bytes. Still pure stdlib. Pinned posters stay byte-stable aside from the
+generator string.
+
+### Added
+- **Catalogue** — sqlite file at `~/.starweave/catalogue.sqlite`, or whatever
+  path `STARWEAVE_DB` names. Table `skies` holds id, created (ISO-8601 UTC),
+  seed, palette, the lensing / occultation / volume / spectral flags, and the
+  sha256 of the SVG. The SVG itself is not stored.
+- **`record_render` / `recent` / `catalogue_html`** — record one render, list
+  newest first, and write a self-contained HTML page (no network assets).
+  Each row links to `/render.svg?seed=…&palette=…` so the existing generator
+  can reprint it. The page does not embed SVG.
+- **`--record`** — after a successful poster render, append one catalogue row.
+  Off by default, so ordinary CLI renders do not open the database.
+- **`starweave catalogue`** — print recent rows (id, seed, palette, sha256).
+  `starweave catalogue --html out.html` writes `catalogue_html` and prints
+  the path.
+- **Studio** — `starweave serve` records each `GET /render.svg` (`run_studio`
+  passes `record=True`). `StudioServer` itself defaults `record` to false so
+  other callers do not write a database. `GET /catalogue.html` lists recent
+  rows. Still bound to `127.0.0.1` only.
+
+### Stability
+- Default full SVGs change only the generator string (`starweave 1.1.0`).
+  Feature odds are unchanged. With lensing / occultation / volume / spectral
+  forced off, the pinned posters still match the 0.8.0 hashes once that
+  string is normalized back to `starweave 0.8.0`.
+
+### Changed
+- Version **1.1.0**
+
+## [1.0.0] — 2026-10-19
+
+Sky coordinates, a printable zine, four new feature layers, and studio routes
+for audio and charts. Still pure stdlib. Pinned posters stay byte-stable.
+
+### Added
+- **`noise.value_noise`** — deterministic value noise in 0..1. Does not draw
+  from the caller's RNG, so a layer can sample a coherent field.
+- **`sector_of` / `neighbors`** — RA (hours), dec (degrees), and distance are
+  a SHA-256 of the seed string only. Palette does not move coordinates.
+  `starweave sector SEED [--neighbors N] [--html chart.html]` prints a text
+  table and can write a self-contained chart with inline SVG thumbnails.
+- **`starweave zine SEED --out zine.html`** — cover poster, epigraph, myth,
+  sector table, and neighbour names. `--palette`, `--neighbors`, and `--print`
+  are honoured (`--print` sets the cover size).
+- **Layers** (flags appended to `_FEATURE_ODDS`, own streams): `lensing`
+  (0.30), `occultation` (0.28), `volume` (0.40), `spectral` (0.33). Lensing is
+  a decorative ring from its own stream, not a warp of the starfield. Spectral
+  is a separate overlay; the stars layer is unchanged when the flag is off.
+- **Studio routes** (still bound to `127.0.0.1` only): `GET /song.wav`,
+  `GET /sector.html`, `GET /zine.html`. `GET /render.svg` also accepts
+  `only`, `without`, `wallpaper`, and `print`.
+- **Explorer** — layer checkboxes (`without`), wallpaper select, a sector
+  strip, and an audio element aimed at `/song.wav?seed=`. `file://` stays a
+  hint to run `starweave serve`.
+- **`--sector-stamp`** — embeds sector ra/dec/distance in SVG metadata.
+  Default off, so the three pinned posters do not gain a sector field.
+  `--reproduce` round-trips a stamp when the file has one, and still accepts
+  old SVGs that lack it.
+
+### Stability
+- `tests/golden_posters.json` pins SHA-256 of three full SVGs from 0.8.0
+  (`Sebby's launch` / aurora, `late night code` / auto, `deep field` /
+  synthwave). With the new flags forced off, the only byte change is the
+  generator string (`starweave 1.0.0`). Feature odds stay append-only.
+
+### Changed
+- Version **1.0.0**
+
+## [0.8.0] — 2026-08-18
+
+Local studio server, poster packs, seed atlas, landscape prints, and an
+optional content-hash fingerprint — still pure stdlib.
+
+### Added
+- **`starweave serve [--port 8765]`** — stdlib `http.server` bound to
+  `127.0.0.1` only. `GET /` is the explorer, `GET /render.svg?seed=…` returns a
+  real `render_poster(...)` SVG, `GET /compare.html?a=…&b=…` is the existing
+  compare page.
+- **Landscape print presets** — `--print a4-landscape`, `letter-landscape`,
+  and the same suffix on every portrait preset (swaps width/height).
+- **Fingerprint glyph** — 8×8 mark from the content hash on stream
+  `"fingerprint"`. Drawn only with `--stamp` or `--fingerprint` so default
+  posters stay hash-stable.
+- **`starweave pack`** — zip one SVG per seed plus `manifest.json` (seed,
+  hash, palette, size). Also `--seed-list FILE --pack out.zip`.
+- **`starweave atlas --seed-list FILE --json atlas.json`** — catalogue of
+  world name, features, constellation name (when present), and epigraph.
+- Explorer: when opened via `serve`, the preview `<img>` and download hit
+  `/render.svg`. As `file://`, the page stays a static hint (`run starweave serve`).
+
+### Changed
+- Version **0.8.0**
+
+## [0.7.0] — 2026-08-18
+
+Print sizes, named constellations, captions / epigraphs, and HTML compare —
+still pure stdlib.
+
+### Added
+- **Print size presets** (`a4`, `a3`, `letter`, `tabloid`, `poster-18x24`) via
+  `--print a4`. Millimetres or inches convert to pixels at `--dpi` 96 (default)
+  or 300. Wallpaper presets are unchanged.
+- **`constellation` layer** — 5–9 connected stars plus a catalogue name on its
+  own `"constellation"` stream; World feature flag at ~35% odds (appended so
+  older feature rolls stay stable).
+- **`--caption`** — optional line under the title. When omitted, a
+  deterministic 6–10 word epigraph is composed from `epigraph.py` on stream
+  `"epigraph"`.
+- **`starweave compare "seed a" "seed b" --html out.html`** — two posters plus
+  a `diff_worlds` table.
+- Explorer: print-size select, epigraph chip, download SVG, copy-seed link
+  with a `?print=` query hint.
+
+### Changed
+- Version **0.7.0**
+
 ## [0.6.0] — 2026-07-21
 
 Pulsars, dust lanes, theme packs, multi-seed lists, SVG minify, validate,

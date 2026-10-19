@@ -20,6 +20,7 @@ import hashlib
 import random
 from dataclasses import dataclass, field
 
+from . import epigraph as epigraph_mod
 from . import naming
 from .palette import Palette, blend_palette, get_palette, resolve_palette_name
 
@@ -56,6 +57,12 @@ _FEATURE_ODDS = {
     "satellite": 0.45,
     "pulsar": 0.26,
     "dust_lane": 0.48,
+    "constellation": 0.35,
+    # 1.0.0 — appended. Do not reorder or renumber earlier keys.
+    "lensing": 0.30,
+    "occultation": 0.28,
+    "volume": 0.40,
+    "spectral": 0.33,
 }
 
 
@@ -105,6 +112,7 @@ class World:
     features: dict[str, bool] = field(default_factory=dict)
     name: str = ""
     caption: str = ""
+    epigraph: str = ""
     myth: str = ""
     reading: dict[str, float] = field(default_factory=dict)
 
@@ -153,6 +161,7 @@ class World:
         self.name = naming.constellation_name(name_rng)
         self.caption = naming.caption(name_rng)
         self.myth = naming.myth(self.stream("myth"), self.name)
+        self.epigraph = epigraph_mod.compose(self.stream("epigraph"))
 
     @classmethod
     def blended(cls, a: "World", b: "World", t: float) -> "World":
@@ -175,6 +184,7 @@ class World:
             features=dict(a.features),
             name=f"{a.name} → {b.name}",
             caption=a.caption,
+            epigraph=a.epigraph,
         )
 
     def has(self, feature: str) -> bool:
@@ -189,6 +199,7 @@ class World:
             "variant": self.variant,
             "mood": self.palette.mood,
             "name": self.name,
+            "epigraph": self.epigraph,
             "myth": self.myth,
             "turbulence": round(self.turbulence, 3),
             "brightness": round(self.brightness, 3),

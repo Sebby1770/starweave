@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 import random
 
+from .noise import value_noise
 from .options import RenderOptions
 from .svg import SvgDoc, esc, fmt
 from .world import World
@@ -794,6 +795,122 @@ class Constellations(Layer):
 
 
 # --------------------------------------------------------------------------- #
+# Named constellation — 5–9 linked stars on their own stream
+# --------------------------------------------------------------------------- #
+def _nearest_path(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    remaining = list(points)
+    remaining.sort(key=lambda p: (p[0], p[1]))
+    ordered = [remaining.pop(0)]
+    while remaining:
+        lx, ly = ordered[-1]
+        idx = min(
+            range(len(remaining)),
+            key=lambda i: (remaining[i][0] - lx) ** 2 + (remaining[i][1] - ly) ** 2,
+        )
+        ordered.append(remaining.pop(idx))
+    return ordered
+
+
+def _four_point_star(cx: float, cy: float, r: float, fill: str, stroke: str) -> str:
+    pts: list[str] = []
+    for i in range(8):
+        ang = -math.pi / 2 + i * (math.pi / 4)
+        rad = r if i % 2 == 0 else r * 0.38
+        pts.append(f"{fmt(cx + math.cos(ang) * rad)},{fmt(cy + math.sin(ang) * rad)}")
+    return (
+        f'<polygon points="{" ".join(pts)}" fill="{fill}" stroke="{stroke}" '
+        f'stroke-width="0.4" opacity="0.92" />'
+    )
+
+
+def _constellation_layout(
+    world: World, opts: RenderOptions
+) -> tuple[random.Random, list[tuple[float, float]], list[tuple[tuple[float, float], tuple[float, float]]], str]:
+    """Shared constellation RNG prefix: geometry + catalogue name.
+
+    The atlas reads the name with dummy canvas sizes; uniforms still consume
+    one roll each, so the label matches the painted asterism.
+    """
+
+    from . import naming
+
+    rng = world.stream("constellation")
+    w, h = opts.width, opts.height
+    n = rng.randint(5, 9)
+    cx = w * rng.uniform(0.24, 0.76)
+    cy = h * rng.uniform(0.18, 0.58)
+    rx = w * rng.uniform(0.10, 0.20)
+    ry = h * rng.uniform(0.08, 0.18)
+    raw = [(cx + rng.uniform(-rx, rx), cy + rng.uniform(-ry, ry)) for _ in range(n)]
+    ordered = _nearest_path(raw)
+    extra: list[tuple[tuple[float, float], tuple[float, float]]] = []
+    if n >= 6 and rng.random() < 0.7:
+        i = rng.randrange(0, n - 2)
+        j = rng.randrange(i + 2, n)
+        extra.append((ordered[i], ordered[j]))
+    catalog = naming.constellation_name(rng)
+    return rng, ordered, extra, catalog
+
+
+def constellation_catalog_name(world: World) -> str | None:
+    """Asterism catalogue label when the constellation feature is on."""
+
+    if not world.has("constellation"):
+        return None
+    dummy = RenderOptions(width=1440, height=900)
+    _, _, _, catalog = _constellation_layout(world, dummy)
+    return catalog
+
+
+class Constellation(Layer):
+    """A named asterism of 5–9 connected stars plus a catalogue label.
+
+    Entirely driven by the ``constellation`` stream so the starfield (and the
+    older ``constellations`` polyline layer) stay stable when this feature
+    flips. Gated by ``world.has("constellation")`` (~35% of posters).
+    """
+
+    name = "constellation"
+    requires = "constellation"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        rng, ordered, extra, catalog = _constellation_layout(world, opts)
+        w, h = opts.width, opts.height
+        color = rng.choice(world.palette.accent)
+        star_fill = rng.choice(world.palette.stars)
+        gid = doc.ref("constellation")
+
+        parts = [
+            f'<g id="{gid}" fill="none" stroke-linecap="round" '
+            f'stroke-linejoin="round">'
+        ]
+        path = " ".join(
+            f"{'M' if i == 0 else 'L'} {fmt(x)} {fmt(y)}"
+            for i, (x, y) in enumerate(ordered)
+        )
+        parts.append(
+            f'<path d="{path}" stroke="{color}" stroke-width="1.15" opacity="0.55" />'
+        )
+        for (x1, y1), (x2, y2) in extra:
+            parts.append(
+                f'<line x1="{fmt(x1)}" y1="{fmt(y1)}" x2="{fmt(x2)}" y2="{fmt(y2)}" '
+                f'stroke="{color}" stroke-width="0.9" opacity="0.35" />'
+            )
+        for x, y in ordered:
+            r = rng.uniform(2.2, 4.4)
+            parts.append(_four_point_star(x, y, r, star_fill, color))
+        lx, ly = max(ordered, key=lambda p: p[0])
+        parts.append(
+            f'<text x="{fmt(lx + 8)}" y="{fmt(ly - 8)}" fill="{color}" '
+            f'font-family="Avenir Next, Inter, Segoe UI, sans-serif" '
+            f'font-size="{fmt(max(10, w * 0.011))}" letter-spacing="1.6" '
+            f'opacity="0.72">{esc(catalog.upper())}</text>'
+        )
+        parts.append("</g>")
+        doc.add("\n".join(parts))
+
+
+# --------------------------------------------------------------------------- #
 # Comets / shooting stars
 # --------------------------------------------------------------------------- #
 class Comets(Layer):
@@ -1142,6 +1259,223 @@ class Horizon(Layer):
 
 
 # --------------------------------------------------------------------------- #
+# Gravitational lensing — decorative ring, not a warp of the starfield
+# --------------------------------------------------------------------------- #
+_SPECTRUM = (
+    "#ff4d4d",
+    "#ff9f1c",
+    "#ffe66d",
+    "#7dffb3",
+    "#4cc9f0",
+    "#6c8cff",
+    "#c77dff",
+)
+
+
+class Lensing(Layer):
+    """Extra star-like dots around a center rolled on the ``lensing`` stream.
+
+    The center is independent of the black-hole and galaxy streams (option a:
+    a decorative lens, not a displacement of existing stars). Drawn only when
+    ``lensing`` is on and the world also has a black hole or a galaxy.
+    """
+
+    name = "lensing"
+    requires = "lensing"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        if not (world.has("blackhole") or world.has("galaxy")):
+            return
+        rng = self.rng(world)
+        w, h = opts.width, opts.height
+        cx = w * rng.uniform(0.28, 0.72)
+        cy = h * rng.uniform(0.26, 0.68)
+        radius = min(w, h) * rng.uniform(0.07, 0.15)
+        count = rng.randint(28, 46)
+        color = rng.choice(world.palette.stars)
+        accent = rng.choice(world.palette.accent)
+        dots: list[str] = []
+        for i in range(count):
+            angle = (i / count) * math.tau
+            # Pure function of angle and radius — no other stream.
+            rad = radius * (1.0 + 0.12 * math.sin(3.0 * angle))
+            px = cx + math.cos(angle) * rad
+            py = cy + math.sin(angle) * rad * 0.78
+            size = 0.45 + 0.9 * abs(math.sin(2.0 * angle))
+            fill = color if i % 3 else accent
+            opacity = 0.28 + 0.45 * abs(math.cos(angle))
+            dots.append(
+                f'<circle cx="{fmt(px)}" cy="{fmt(py)}" r="{fmt(size)}" '
+                f'fill="{fill}" opacity="{opacity:.2f}" />'
+            )
+        doc.add(
+            f'<g class="lensing" style="mix-blend-mode: screen">\n'
+            + "\n".join(dots)
+            + "\n</g>"
+        )
+
+
+# --------------------------------------------------------------------------- #
+# Occultation — a moon-like mask that clips only this layer's dots
+# --------------------------------------------------------------------------- #
+class Occultation(Layer):
+    """A circular mask clips a handful of dots drawn here, never the starfield.
+
+    When ``animate`` is set, a CSS transform rides on the mask itself.
+    """
+
+    name = "occultation"
+    requires = "occultation"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        rng = self.rng(world)
+        w, h = opts.width, opts.height
+        cx = w * rng.uniform(0.18, 0.82)
+        cy = h * rng.uniform(0.14, 0.62)
+        radius = min(w, h) * rng.uniform(0.055, 0.11)
+        mask_id = doc.ref("occ")
+        disc = world.palette.stars[0]
+        shade = world.palette.background[1]
+        doc.add_def(
+            f'<mask id="{mask_id}" class="occultation-mask">'
+            f'<rect width="{w}" height="{h}" fill="white" />'
+            f'<circle cx="{fmt(cx)}" cy="{fmt(cy)}" r="{fmt(radius)}" fill="black" />'
+            f"</mask>"
+        )
+        if opts.animate:
+            drift = rng.uniform(12, 28)
+            dur = rng.uniform(12, 20)
+            doc.add_keyframes(
+                "occult",
+                (
+                    "from{transform:translate(0px,0px)}"
+                    f"to{{transform:translate({fmt(drift)}px,{fmt(-drift * 0.55)}px)}}"
+                ),
+            )
+            doc.add_rule(
+                f"#{mask_id}{{animation:{doc.ref('occult')} {dur:.1f}s ease-in-out infinite alternate}}"
+            )
+        count = rng.randint(10, 18)
+        dots: list[str] = []
+        for _ in range(count):
+            ang = rng.uniform(0, math.tau)
+            dist = rng.uniform(0, radius * 1.35)
+            px = cx + math.cos(ang) * dist
+            py = cy + math.sin(ang) * dist
+            size = rng.uniform(0.5, 1.6)
+            color = rng.choice(world.palette.stars)
+            opacity = rng.uniform(0.45, 0.95)
+            dots.append(
+                f'<circle cx="{fmt(px)}" cy="{fmt(py)}" r="{fmt(size)}" '
+                f'fill="{color}" opacity="{opacity:.2f}" />'
+            )
+        parts = [
+            f'<g class="occultation" mask="url(#{mask_id})">',
+            *dots,
+            "</g>",
+            (
+                f'<circle class="occultation-disc" cx="{fmt(cx)}" cy="{fmt(cy)}" r="{fmt(radius)}" '
+                f'fill="{shade}" opacity="0.55" />'
+            ),
+            (
+                f'<circle cx="{fmt(cx - radius * 0.18)}" cy="{fmt(cy - radius * 0.1)}" r="{fmt(radius * 0.92)}" '
+                f'fill="{disc}" opacity="0.08" />'
+            ),
+        ]
+        doc.add("\n".join(parts))
+
+
+# --------------------------------------------------------------------------- #
+# Volume — soft nebula blobs placed with value noise
+# --------------------------------------------------------------------------- #
+class Volume(Layer):
+    """Screen-blended nebula blobs. Positions come from :func:`value_noise`.
+
+    The existing ``nebula`` layer is untouched; this one has its own stream.
+    """
+
+    name = "volume"
+    requires = "volume"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        rng = self.rng(world)
+        field = random.Random(rng.randrange(1 << 30))
+        w, h = opts.width, opts.height
+        count = rng.randint(4, 7)
+        shapes: list[str] = []
+        for i in range(count):
+            nx = value_noise(field, 0.15 + i * 0.37, 0.42, octaves=4)
+            ny = value_noise(field, 1.1, 0.2 + i * 0.33, octaves=4)
+            cx = nx * w
+            cy = ny * h
+            rx = w * rng.uniform(0.06, 0.16)
+            ry = h * rng.uniform(0.05, 0.14)
+            color = rng.choice(world.palette.nebula)
+            opacity = rng.uniform(0.08, 0.16 + 0.12 * world.turbulence)
+            rotation = rng.uniform(0, 180)
+            shapes.append(
+                f'<ellipse cx="{fmt(cx)}" cy="{fmt(cy)}" rx="{fmt(rx)}" ry="{fmt(ry)}" '
+                f'fill="{color}" opacity="{opacity:.2f}" filter="{doc.url("soft")}" '
+                f'transform="rotate({fmt(rotation)} {fmt(cx)} {fmt(cy)})" />'
+            )
+        doc.add(
+            '<g class="volume" style="mix-blend-mode: screen">\n'
+            + "\n".join(shapes)
+            + "\n</g>"
+        )
+
+
+# --------------------------------------------------------------------------- #
+# Spectral — tint overlay. Stars.build is not branched on this flag.
+# --------------------------------------------------------------------------- #
+class Spectral(Layer):
+    """Feature-gated spectral tint on its own ``spectral`` stream.
+
+    When the flag is off this layer does not run, so the stars layer bytes
+    stay exactly as they were. Positions prefer the starfield already stored
+    on the document; colours come only from this stream.
+    """
+
+    name = "spectral"
+    requires = "spectral"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        rng = self.rng(world)
+        w, h = opts.width, opts.height
+        shared = doc.shared.get("stars")
+        points = list(shared) if isinstance(shared, list) else []
+        dots: list[str] = []
+        if points:
+            rng.shuffle(points)
+            chosen = points[: max(8, len(points) // 5)]
+            for point in chosen:
+                x, y, radius = float(point[0]), float(point[1]), float(point[2])
+                tint = rng.choice(_SPECTRUM)
+                opacity = rng.uniform(0.22, 0.48)
+                dots.append(
+                    f'<circle cx="{fmt(x)}" cy="{fmt(y)}" r="{fmt(radius * 2.1)}" '
+                    f'fill="{tint}" opacity="{opacity:.2f}" />'
+                )
+        else:
+            count = max(12, opts.stars // 8)
+            for _ in range(count):
+                x = rng.uniform(0, w)
+                y = rng.uniform(0, h)
+                radius = rng.uniform(0.7, 1.8)
+                tint = rng.choice(_SPECTRUM)
+                opacity = rng.uniform(0.25, 0.5)
+                dots.append(
+                    f'<circle cx="{fmt(x)}" cy="{fmt(y)}" r="{fmt(radius)}" '
+                    f'fill="{tint}" opacity="{opacity:.2f}" />'
+                )
+        doc.add(
+            '<g class="spectral" style="mix-blend-mode: screen">\n'
+            + "\n".join(dots)
+            + "\n</g>"
+        )
+
+
+# --------------------------------------------------------------------------- #
 # Title / catalogue text
 # --------------------------------------------------------------------------- #
 class Title(Layer):
@@ -1156,10 +1490,19 @@ class Title(Layer):
         safe_seed = esc(world.seed[:96])
         catalogue = esc(world.name.upper())
         caption = esc(world.caption[:90])
+        line = opts.caption if opts.caption is not None else world.epigraph
+        safe_epi = esc((line or "")[:96])
         accent = world.palette.accent[0]
         x = max(40, w * 0.045)
-        y = h - max(56, h * 0.09)
+        y = h - max(80, h * 0.12)
         tag_size = max(11, w * 0.0115)
+        epi_markup = ""
+        if safe_epi:
+            epi_markup = (
+                f'<text x="{fmt(x)}" y="{fmt(y + 24)}" fill="#cbd5e1" '
+                f'font-size="{fmt(max(11, w * 0.011))}" opacity="0.48" '
+                f'font-style="italic" letter-spacing="0.6">{safe_epi}</text>'
+            )
         doc.add(
             f'<g font-family="Avenir Next, Inter, Segoe UI, sans-serif">'
             f'<text x="{fmt(x)}" y="{fmt(max(34, h * 0.06))}" fill="{accent}" '
@@ -1167,9 +1510,10 @@ class Title(Layer):
             f'STARWEAVE · {catalogue}</text>'
             f'<text x="{fmt(x)}" y="{fmt(y)}" fill="#f8fafc" '
             f'font-size="{fmt(max(32, w * 0.044))}" font-weight="800">{safe_title}</text>'
-            f'<text x="{fmt(x)}" y="{fmt(y + 30)}" fill="{accent}" '
+            f'{epi_markup}'
+            f'<text x="{fmt(x)}" y="{fmt(y + 46)}" fill="{accent}" '
             f'font-size="{fmt(max(13, w * 0.013))}" opacity="0.88">seed: {safe_seed}</text>'
-            f'<text x="{fmt(x)}" y="{fmt(y + 52)}" fill="#cbd5e1" '
+            f'<text x="{fmt(x)}" y="{fmt(y + 68)}" fill="#cbd5e1" '
             f'font-size="{fmt(max(12, w * 0.0115))}" opacity="0.7" font-style="italic">{caption}</text>'
             f'</g>'
         )
@@ -1206,6 +1550,56 @@ class Stamp(Layer):
         )
 
 
+# --------------------------------------------------------------------------- #
+# Fingerprint glyph — optional 8×8 mark from the content hash
+# --------------------------------------------------------------------------- #
+class Fingerprint(Layer):
+    """Corner 8×8 glyph derived from the content hash.
+
+    Painted only when ``opts.stamp`` or ``opts.fingerprint`` is set so default
+    posters stay hash-stable. Geometry bits come from the hash; colour is
+    rolled on the independent ``fingerprint`` stream.
+    """
+
+    name = "fingerprint"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        if not (opts.stamp or opts.fingerprint):
+            return
+        from .scene import fingerprint_matrix
+
+        digest = str(doc.shared.get("fingerprint") or "")
+        if len(digest) < 16:
+            digest = digest.ljust(16, "0")
+        matrix = fingerprint_matrix(digest)
+        rng = self.rng(world)
+        color = rng.choice(world.palette.accent)
+        w, h = opts.width, opts.height
+        cell = max(1.6, min(w, h) * 0.0045)
+        gap = cell * 0.22
+        step = cell + gap
+        margin = max(14.0, min(w, h) * 0.018)
+        origin_x = w - margin - 8 * step + gap
+        origin_y = margin
+        gid = doc.ref("fingerprint")
+        parts = [
+            f'<g id="{gid}" class="fingerprint" data-fingerprint="{esc(digest[:16])}" '
+            f'opacity="0.55">'
+        ]
+        for row, cells in enumerate(matrix):
+            for col, bit in enumerate(cells):
+                if not bit:
+                    continue
+                x = origin_x + col * step
+                y = origin_y + row * step
+                parts.append(
+                    f'<rect x="{fmt(x)}" y="{fmt(y)}" width="{fmt(cell)}" '
+                    f'height="{fmt(cell)}" fill="{color}" rx="{fmt(cell * 0.18)}" />'
+                )
+        parts.append("</g>")
+        doc.add("\n".join(parts))
+
+
 #: Layers in paint order (back to front). Conditional layers self-skip.
 DEFAULT_LAYERS: tuple[Layer, ...] = (
     Background(),
@@ -1224,14 +1618,40 @@ DEFAULT_LAYERS: tuple[Layer, ...] = (
     Orbits(),
     Starfield(),
     Constellations(),
+    Constellation(),
     Comets(),
     Planets(),
     Satellite(),
     Moon(),
     Horizon(),
+    Lensing(),
+    Occultation(),
+    Volume(),
+    Spectral(),
     Title(),
     Stamp(),
+    Fingerprint(),
 )
 
 #: Lookup by name, for the ``--only`` / ``--without`` CLI flags.
 LAYERS_BY_NAME: dict[str, Layer] = {layer.name: layer for layer in DEFAULT_LAYERS}
+
+
+def select_layers(only: str | None = None, without: str | None = None) -> tuple[Layer, ...]:
+    """Keep ``only`` names (or every layer) and then drop ``without`` names."""
+
+    def parse(spec: str | None) -> list[str]:
+        if not spec:
+            return []
+        return [name.strip() for name in spec.split(",") if name.strip()]
+
+    only_names = parse(only)
+    without_names = parse(without)
+    unknown = (set(only_names) | set(without_names)) - set(LAYERS_BY_NAME)
+    if unknown:
+        valid = ", ".join(LAYERS_BY_NAME)
+        raise ValueError(f"unknown layer(s): {', '.join(sorted(unknown))}. Valid: {valid}")
+
+    chosen = set(only_names) if only_names else set(LAYERS_BY_NAME)
+    chosen -= set(without_names)
+    return tuple(layer for layer in DEFAULT_LAYERS if layer.name in chosen)

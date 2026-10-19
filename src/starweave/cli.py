@@ -6,22 +6,32 @@ import sys
 import webbrowser
 from pathlib import Path
 
+from .atlas import build_atlas
 from .batch import render_batch
+from .catalogue import catalogue_html, recent, record_render
+from .compare import render_compare_html
 from .gallery import cells_for, render_gallery
 from .morph import morph_cells, render_morph, write_morph_frames
-from .layers import DEFAULT_LAYERS, LAYERS_BY_NAME, Layer
+from .layers import DEFAULT_LAYERS, Layer, select_layers
+from .sector import format_sector_table, render_sector_chart
+from .zine import render_zine
 from .options import (
     DEFAULT_HEIGHT,
     DEFAULT_PLANETS,
+    DEFAULT_PRINT_DPI,
     DEFAULT_STARS,
     DEFAULT_WIDTH,
     WALLPAPER_PRESETS,
     RenderOptions,
+    parse_print,
     parse_wallpaper,
+    print_preset_names,
 )
+from .pack import write_pack
 from .palette import CHOICES, PALETTES
 from .palette_preview import palette_preview_svg
 from .render import render_poster
+from .serve import DEFAULT_PORT, run_studio
 from .themes import THEME_CHOICES, THEMES, get_theme
 from .validate import validate_svg_file
 from .webexport import explorer_html
@@ -40,6 +50,20 @@ def main(argv: list[str] | None = None) -> int:
         return _run_diff_cmd(argv[1:])
     if argv and argv[0] == "validate":
         return _run_validate_cmd(argv[1:])
+    if argv and argv[0] == "compare":
+        return _run_compare_cmd(argv[1:])
+    if argv and argv[0] == "serve":
+        return _run_serve_cmd(argv[1:])
+    if argv and argv[0] == "pack":
+        return _run_pack_cmd(argv[1:])
+    if argv and argv[0] == "atlas":
+        return _run_atlas_cmd(argv[1:])
+    if argv and argv[0] == "sector":
+        return _run_sector_cmd(argv[1:])
+    if argv and argv[0] == "zine":
+        return _run_zine_cmd(argv[1:])
+    if argv and argv[0] == "catalogue":
+        return _run_catalogue_cmd(argv[1:])
 
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -75,8 +99,10 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(str(exc))
         args.palette = theme.palette
 
-    # Multi-seed list rendering: write one poster per line into --out dir.
+    # Multi-seed list: directory of SVGs, or a poster-pack zip via --pack.
     if getattr(args, "seed_list", None):
+        if getattr(args, "pack", None):
+            return _run_pack_from_namespace(args, parser)
         return _run_seed_list(args, parser)
 
     try:
@@ -84,12 +110,8 @@ def main(argv: list[str] | None = None) -> int:
     except ValueError as exc:
         parser.error(str(exc))
 
-    # Apply wallpaper size overrides before anything that uses width/height.
-    if args.wallpaper:
-        try:
-            args.width, args.height = parse_wallpaper(args.wallpaper)
-        except ValueError as exc:
-            parser.error(str(exc))
+    # Apply wallpaper / print size overrides before anything that uses width/height.
+    _apply_canvas_size(args, parser)
 
     if args.describe:
         world = _world_for(seed, args)
@@ -186,15 +208,21 @@ def main(argv: list[str] | None = None) -> int:
             animate=args.animate,
             variant=args.variant,
             stamp=args.stamp,
+            fingerprint=bool(getattr(args, "fingerprint", False)),
             theme=theme_name,
             minify=bool(getattr(args, "minify", False)),
             layers=layers,
+            caption=getattr(args, "caption", None),
+            sector_stamp=bool(getattr(args, "sector_stamp", False)),
         )
     except ValueError as exc:
         parser.error(str(exc))
 
     output = Path(args.out or "starweave.svg")
     _write(output, svg, args.open)
+    if args.record:
+        world = World.from_seed(seed, args.palette, args.variant)
+        record_render(seed, args.palette, world.features, svg)
     if not args.quiet:
         print(f"Wrote {output}")
     return 0
@@ -273,11 +301,7 @@ def _run_seed_list(args: argparse.Namespace, parser: argparse.ArgumentParser) ->
     except ValueError as exc:
         parser.error(str(exc))
 
-    if args.wallpaper:
-        try:
-            args.width, args.height = parse_wallpaper(args.wallpaper)
-        except ValueError as exc:
-            parser.error(str(exc))
+    _apply_canvas_size(args, parser)
 
     out_spec = args.out
     if not out_spec:
@@ -307,9 +331,12 @@ def _run_seed_list(args: argparse.Namespace, parser: argparse.ArgumentParser) ->
                 animate=args.animate,
                 variant=args.variant,
                 stamp=args.stamp,
+                fingerprint=bool(getattr(args, "fingerprint", False)),
                 theme=theme_name,
                 minify=bool(getattr(args, "minify", False)),
                 layers=layers,
+                caption=getattr(args, "caption", None),
+                sector_stamp=bool(getattr(args, "sector_stamp", False)),
             )
         except ValueError as exc:
             parser.error(str(exc))
@@ -357,24 +384,34 @@ def _run_batch_cmd(argv: list[str]) -> int:
     parser.add_argument("--width", type=_positive_int, default=DEFAULT_WIDTH)
     parser.add_argument("--height", type=_positive_int, default=DEFAULT_HEIGHT)
     parser.add_argument("--wallpaper", metavar="SPEC", help="Size preset or WxH (overrides width/height).")
+    parser.add_argument(
+        "--print",
+        dest="print_size",
+        metavar="PRESET",
+        help="Print size: a4, a4-landscape, letter, … (overrides width/height).",
+    )
+    parser.add_argument(
+        "--dpi",
+        type=_positive_int,
+        default=DEFAULT_PRINT_DPI,
+        help="DPI for --print (96 or 300, default 96).",
+    )
+    parser.add_argument("--title", help="Title override applied to every member.")
+    parser.add_argument("--caption", help="Caption / epigraph override for every member.")
     parser.add_argument("--stars", type=_positive_int, default=DEFAULT_STARS)
     parser.add_argument("--planets", type=_positive_int, default=DEFAULT_PLANETS)
     parser.add_argument("--animate", action="store_true")
     parser.add_argument("--no-title", action="store_true")
-    parser.add_argument("--title", help="Title override applied to every member.")
     parser.add_argument("--stamp", action="store_true", help="Draw corner hash stamp on each poster.")
+    parser.add_argument("--fingerprint", action="store_true", help="Draw corner content-hash glyph on each poster.")
     parser.add_argument("--minify", action="store_true", help="Collapse inter-tag whitespace in each SVG.")
     parser.add_argument("--no-index", action="store_true", help="Skip writing index.html.")
     parser.add_argument("--no-manifest", action="store_true", help="Skip writing manifest.json.")
     parser.add_argument("--quiet", action="store_true", help="Hide progress on stderr.")
     args = parser.parse_args(argv)
 
+    _apply_canvas_size(args, parser)
     width, height = args.width, args.height
-    if args.wallpaper:
-        try:
-            width, height = parse_wallpaper(args.wallpaper)
-        except ValueError as exc:
-            parser.error(str(exc))
 
     palette = args.palette
     theme_name = args.theme
@@ -390,6 +427,8 @@ def _run_batch_cmd(argv: list[str]) -> int:
         show_title=not args.no_title,
         animate=args.animate,
         stamp=args.stamp,
+        fingerprint=bool(getattr(args, "fingerprint", False)),
+        caption=args.caption,
     )
     out_dir = Path(args.out)
 
@@ -416,8 +455,10 @@ def _run_batch_cmd(argv: list[str]) -> int:
                 show_title=opts.show_title,
                 animate=opts.animate,
                 stamp=opts.stamp,
+                fingerprint=opts.fingerprint,
                 theme=theme_name,
                 minify=args.minify,
+                caption=opts.caption,
             )
             path.write_text(svg, encoding="utf-8")
             world = World.from_seed(seed, palette)
@@ -459,6 +500,274 @@ def _run_batch_cmd(argv: list[str]) -> int:
         print(f"  index: {out_dir / 'index.html'}")
     if not args.no_manifest:
         print(f"  manifest: {out_dir / 'manifest.json'}")
+    return 0
+
+
+def _run_compare_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave compare",
+        description="Render two posters and a World-diff table as HTML.",
+    )
+    parser.add_argument("seed_a", help="First seed phrase.")
+    parser.add_argument("seed_b", help="Second seed phrase.")
+    parser.add_argument("--html", required=True, help="Output HTML path.")
+    parser.add_argument("--palette", choices=CHOICES, default="aurora")
+    parser.add_argument("--theme", choices=THEME_CHOICES, help="Theme pack (overrides palette).")
+    parser.add_argument("--width", type=_positive_int, default=720)
+    parser.add_argument("--height", type=_positive_int, default=450)
+    parser.add_argument("--wallpaper", metavar="SPEC", help="Wallpaper size preset or WxH.")
+    parser.add_argument(
+        "--print",
+        dest="print_size",
+        metavar="PRESET",
+        help="Print size preset (a4, a4-landscape, letter, …).",
+    )
+    parser.add_argument("--dpi", type=_positive_int, default=DEFAULT_PRINT_DPI)
+    parser.add_argument("--stars", type=_positive_int, default=180)
+    parser.add_argument("--planets", type=_positive_int, default=DEFAULT_PLANETS)
+    parser.add_argument("--variant-a", type=int, default=0)
+    parser.add_argument("--variant-b", type=int, default=0)
+    parser.add_argument("--caption", help="Caption override applied to both posters.")
+    parser.add_argument("--open", action="store_true")
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    _apply_canvas_size(args, parser)
+    try:
+        html = render_compare_html(
+            args.seed_a,
+            args.seed_b,
+            palette=args.palette,
+            width=args.width,
+            height=args.height,
+            stars=args.stars,
+            planets=args.planets,
+            variant_a=args.variant_a,
+            variant_b=args.variant_b,
+            theme=args.theme,
+            caption=args.caption,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+    output = Path(args.html)
+    _write(output, html, args.open)
+    if not args.quiet:
+        print(f"Wrote {output}")
+    return 0
+
+
+def _run_serve_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave serve",
+        description="Local studio server (127.0.0.1 only). Explorer + /render.svg + /compare.html + /catalogue.html.",
+    )
+    parser.add_argument(
+        "--port",
+        type=_positive_int,
+        default=DEFAULT_PORT,
+        help=f"Port to bind (default {DEFAULT_PORT}). Host is always 127.0.0.1.",
+    )
+    parser.add_argument("--open", action="store_true", help="Open the studio in a browser.")
+    args = parser.parse_args(argv)
+    return run_studio(port=args.port, open_browser=args.open)
+
+
+def _pack_kwargs(args: argparse.Namespace) -> dict:
+    return {
+        "palette": args.palette,
+        "width": args.width,
+        "height": args.height,
+        "stars": getattr(args, "stars", DEFAULT_STARS),
+        "planets": getattr(args, "planets", DEFAULT_PLANETS),
+        "theme": getattr(args, "theme", None),
+        "stamp": bool(getattr(args, "stamp", False)),
+        "fingerprint": bool(getattr(args, "fingerprint", False)),
+        "caption": getattr(args, "caption", None),
+        "minify": bool(getattr(args, "minify", False)),
+        "title": getattr(args, "title", None),
+        "show_title": not getattr(args, "no_title", False),
+        "animate": bool(getattr(args, "animate", False)),
+    }
+
+
+def _run_pack_from_namespace(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    try:
+        seeds = _read_seed_list(Path(args.seed_list))
+    except ValueError as exc:
+        parser.error(str(exc))
+    _apply_canvas_size(args, parser)
+    dest = Path(args.pack)
+    write_pack(seeds, dest, **_pack_kwargs(args))
+    if not args.quiet:
+        print(f"Wrote {dest} ({len(seeds)} posters)")
+    return 0
+
+
+def _run_pack_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave pack",
+        description="Zip one SVG per seed plus manifest.json (seed, hash, palette, size).",
+    )
+    parser.add_argument("seeds", nargs="*", help="Seed phrases to pack.")
+    parser.add_argument("--seed-list", metavar="FILE", help="Read seeds, one per line.")
+    parser.add_argument("--out", dest="out", help="Output zip path.")
+    parser.add_argument("--pack", dest="pack", help="Alias of --out (output zip path).")
+    parser.add_argument("--palette", choices=CHOICES, default="aurora")
+    parser.add_argument("--theme", choices=THEME_CHOICES)
+    parser.add_argument("--width", type=_positive_int, default=DEFAULT_WIDTH)
+    parser.add_argument("--height", type=_positive_int, default=DEFAULT_HEIGHT)
+    parser.add_argument("--wallpaper", metavar="SPEC")
+    parser.add_argument("--print", dest="print_size", metavar="PRESET")
+    parser.add_argument("--dpi", type=_positive_int, default=DEFAULT_PRINT_DPI)
+    parser.add_argument("--stars", type=_positive_int, default=DEFAULT_STARS)
+    parser.add_argument("--planets", type=_positive_int, default=DEFAULT_PLANETS)
+    parser.add_argument("--title")
+    parser.add_argument("--caption")
+    parser.add_argument("--no-title", action="store_true")
+    parser.add_argument("--animate", action="store_true")
+    parser.add_argument("--stamp", action="store_true")
+    parser.add_argument("--fingerprint", action="store_true")
+    parser.add_argument("--minify", action="store_true")
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    dest = args.out or args.pack
+    if not dest:
+        parser.error("pack requires --out ZIP or --pack ZIP")
+    seeds: list[str] = list(args.seeds)
+    if args.seed_list:
+        try:
+            seeds.extend(_read_seed_list(Path(args.seed_list)))
+        except ValueError as exc:
+            parser.error(str(exc))
+    if not seeds:
+        parser.error("pack requires seed phrases or --seed-list FILE")
+    _apply_canvas_size(args, parser)
+    write_pack(seeds, Path(dest), **_pack_kwargs(args))
+    if not args.quiet:
+        print(f"Wrote {dest} ({len(seeds)} posters)")
+    return 0
+
+
+def _run_sector_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave sector",
+        description="Print sky coordinates and nearest catalogue neighbours for a seed.",
+    )
+    parser.add_argument("seed", help="Seed phrase.")
+    parser.add_argument("--neighbors", type=int, default=8, help="How many neighbours (clamped 1..24).")
+    parser.add_argument("--html", metavar="FILE", help="Write a self-contained HTML chart with inline SVG thumbnails.")
+    parser.add_argument("--palette", choices=CHOICES, default="aurora", help="Palette for thumbnails (does not move coordinates).")
+    parser.add_argument("--quiet", action="store_true", help="Skip the status line when writing --html.")
+    args = parser.parse_args(argv)
+    print(format_sector_table(args.seed, args.neighbors), end="")
+    if args.html:
+        html = render_sector_chart(args.seed, args.neighbors, palette=args.palette)
+        output = Path(args.html)
+        _write(output, html, False)
+        if not args.quiet:
+            print(f"Wrote {output}")
+    return 0
+
+
+def _run_catalogue_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave catalogue",
+        description="List recent poster renders (metadata only; SVG bytes are not stored).",
+    )
+    parser.add_argument(
+        "--html",
+        metavar="FILE",
+        help="Write a self-contained HTML catalogue to FILE and print the path.",
+    )
+    parser.add_argument("--limit", type=int, default=24, help="How many rows (default 24, newest first).")
+    args = parser.parse_args(argv)
+    rows = recent(args.limit)
+    if args.html:
+        output = Path(args.html)
+        _write(output, catalogue_html(rows), False)
+        print(output)
+        return 0
+    for row in rows:
+        print(f"{row['id']}\t{row['seed']}\t{row['palette']}\t{row['sha256']}")
+    return 0
+
+
+def _run_zine_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave zine",
+        description="Write a self-contained HTML zine (cover poster, myth, sector, neighbours).",
+    )
+    parser.add_argument("seed", help="Seed phrase.")
+    parser.add_argument("--out", required=True, help="Output HTML path.")
+    parser.add_argument("--palette", choices=CHOICES, default="auto")
+    parser.add_argument("--neighbors", type=int, default=3, help="Neighbour count (clamped 1..24).")
+    parser.add_argument("--width", type=_positive_int, default=None)
+    parser.add_argument("--height", type=_positive_int, default=None)
+    parser.add_argument(
+        "--print",
+        dest="print_size",
+        metavar="PRESET",
+        help="Print size passed through to the cover poster (overrides --width/--height).",
+    )
+    parser.add_argument("--dpi", type=_positive_int, default=DEFAULT_PRINT_DPI)
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    if args.print_size and (args.width or args.height):
+        parser.error("use either --print or --width/--height")
+    if args.print_size:
+        try:
+            width, height = parse_print(args.print_size, args.dpi)
+        except ValueError as exc:
+            parser.error(str(exc))
+    else:
+        width = args.width or DEFAULT_WIDTH
+        height = args.height or DEFAULT_HEIGHT
+    try:
+        html = render_zine(
+            args.seed,
+            palette=args.palette,
+            neighbors=args.neighbors,
+            width=width,
+            height=height,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+    output = Path(args.out)
+    _write(output, html, False)
+    if not args.quiet:
+        print(f"Wrote {output}")
+    return 0
+
+
+def _run_atlas_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave atlas",
+        description="Catalogue seeds: world name, features, constellation, epigraph.",
+    )
+    parser.add_argument("seeds", nargs="*", help="Seed phrases to catalogue.")
+    parser.add_argument("--seed-list", metavar="FILE", help="Read seeds, one per line.")
+    parser.add_argument("--json", metavar="FILE", required=True, help="Write atlas JSON to FILE.")
+    parser.add_argument("--palette", choices=CHOICES, default="aurora")
+    parser.add_argument("--variant", type=int, default=0)
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    seeds: list[str] = list(args.seeds)
+    if args.seed_list:
+        try:
+            seeds.extend(_read_seed_list(Path(args.seed_list)))
+        except ValueError as exc:
+            parser.error(str(exc))
+    if not seeds:
+        parser.error("atlas requires seed phrases or --seed-list FILE")
+    try:
+        rows = build_atlas(seeds, palette=args.palette, variant=args.variant)
+    except ValueError as exc:
+        parser.error(str(exc))
+    output = Path(args.json)
+    if str(output.parent) not in ("", "."):
+        output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(rows, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    if not args.quiet:
+        print(f"Wrote {output} ({len(rows)} seeds)")
     return 0
 
 
@@ -514,6 +823,9 @@ def _run_gallery(args: argparse.Namespace, seed: str) -> int:
         show_title=not args.no_title,
         animate=args.animate,
         stamp=args.stamp,
+        fingerprint=bool(getattr(args, "fingerprint", False)),
+        caption=getattr(args, "caption", None),
+        sector_stamp=bool(getattr(args, "sector_stamp", False)),
     )
     try:
         cells = cells_for(
@@ -562,6 +874,8 @@ def _run_reproduce(args: argparse.Namespace) -> int:
         variant=world["variant"],
         animate=params.get("animated", False),
         minify=bool(getattr(args, "minify", False)),
+        caption=params.get("caption"),
+        sector_stamp=isinstance(params.get("sector"), dict),
     )
     output = Path(args.out or "reproduced.svg")
     _write(output, svg, args.open)
@@ -582,6 +896,9 @@ def _run_morph(args: argparse.Namespace, seed: str) -> int:
         show_title=not args.no_title,
         animate=args.animate,
         stamp=args.stamp,
+        fingerprint=bool(getattr(args, "fingerprint", False)),
+        caption=getattr(args, "caption", None),
+        sector_stamp=bool(getattr(args, "sector_stamp", False)),
     )
     minify = bool(getattr(args, "minify", False))
     out_dir = getattr(args, "out_dir", None)
@@ -634,21 +951,7 @@ def _write(output: Path, text: str, open_after: bool) -> None:
 
 
 def _select_layers(only: str | None, without: str | None) -> tuple[Layer, ...]:
-    def parse(spec: str | None) -> list[str]:
-        if not spec:
-            return []
-        return [name.strip() for name in spec.split(",") if name.strip()]
-
-    only_names = parse(only)
-    without_names = parse(without)
-    unknown = (set(only_names) | set(without_names)) - set(LAYERS_BY_NAME)
-    if unknown:
-        valid = ", ".join(LAYERS_BY_NAME)
-        raise ValueError(f"unknown layer(s): {', '.join(sorted(unknown))}. Valid: {valid}")
-
-    chosen = set(only_names) if only_names else set(LAYERS_BY_NAME)
-    chosen -= set(without_names)
-    return tuple(layer for layer in DEFAULT_LAYERS if layer.name in chosen)
+    return select_layers(only, without)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -677,6 +980,19 @@ def _build_parser() -> argparse.ArgumentParser:
         metavar="SPEC",
         help=f"Wallpaper size: preset ({presets}) or WxH e.g. 1920x1080. Overrides --width/--height.",
     )
+    print_presets = ", ".join(print_preset_names())
+    parser.add_argument(
+        "--print",
+        dest="print_size",
+        metavar="PRESET",
+        help=f"Print size ({print_presets}) at --dpi (default 96). Overrides --width/--height. Independent of --wallpaper.",
+    )
+    parser.add_argument(
+        "--dpi",
+        type=_positive_int,
+        default=DEFAULT_PRINT_DPI,
+        help="DPI used by --print (96 or 300, default 96).",
+    )
     parser.add_argument("--stars", type=_positive_int, default=DEFAULT_STARS, help="Number of stars.")
     parser.add_argument("--planets", type=_positive_int, default=DEFAULT_PLANETS, help="Number of planets.")
     parser.add_argument("--palette", choices=CHOICES, default="aurora", help="Color palette ('auto' picks from the seed; 'colorblind'/'okabe-ito' is colourblind-safe).")
@@ -687,11 +1003,30 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--variant", type=int, default=0, help="Alternate deterministic draw of the same seed.")
     parser.add_argument("--animate", action="store_true", help="Emit an animated SVG (twinkle/drift/orbit).")
-    parser.add_argument("--stamp", action="store_true", help="Draw a corner micro-label with a short content hash.")
+    parser.add_argument("--stamp", action="store_true", help="Draw a corner micro-label with a short content hash (also paints the fingerprint glyph).")
+    parser.add_argument(
+        "--sector-stamp",
+        action="store_true",
+        help="Embed sector ra/dec/distance in SVG metadata (off by default; pinned posters stay byte-stable).",
+    )
+    parser.add_argument(
+        "--record",
+        action="store_true",
+        help="After a successful poster render, append seed/palette/flags/sha256 to the local catalogue (off by default; SVG bytes are not stored).",
+    )
+    parser.add_argument(
+        "--fingerprint",
+        action="store_true",
+        help="Draw an 8×8 content-hash glyph in the corner (also implied by --stamp).",
+    )
     parser.add_argument("--minify", action="store_true", help="Collapse inter-tag whitespace in SVG output.")
     parser.add_argument("--only", help="Comma-separated layers to keep (e.g. background,stars,title).")
     parser.add_argument("--without", help="Comma-separated layers to drop.")
     parser.add_argument("--title", help="Title printed on the poster.")
+    parser.add_argument(
+        "--caption",
+        help="Caption / epigraph under the title (default: a deterministic 6–10 word line from the seed).",
+    )
     parser.add_argument("--no-title", action="store_true", help="Hide poster title text.")
     parser.add_argument("--gallery", type=int, nargs="?", const=6, metavar="N", help="Write an HTML contact sheet of N seed variants.")
     parser.add_argument("--gallery-palettes", action="store_true", help="Gallery: one poster per built-in palette.")
@@ -712,7 +1047,38 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--list-palettes", action="store_true", help="List palette names and exit.")
     parser.add_argument("--list-layers", action="store_true", help="List layer names and exit.")
     parser.add_argument("--list-themes", action="store_true", help="List theme packs and exit.")
+    parser.add_argument(
+        "--pack",
+        metavar="ZIP",
+        help="With --seed-list: write a poster pack zip (SVGs + manifest.json) instead of a directory.",
+    )
+    parser.epilog = (
+        "subcommands: serve [--port 8765] | pack SEED… --out pack.zip | "
+        "atlas --seed-list FILE --json atlas.json | sector SEED [--neighbors N] [--html FILE] | "
+        "zine SEED --out FILE | catalogue [--html FILE] | batch | compare | diff | validate | palette-preview"
+    )
     return parser
+
+
+def _apply_canvas_size(args: argparse.Namespace, parser: argparse.ArgumentParser) -> None:
+    """Resolve --wallpaper or --print onto args.width / args.height."""
+
+    wallpaper = getattr(args, "wallpaper", None)
+    print_size = getattr(args, "print_size", None)
+    if wallpaper and print_size:
+        parser.error("use either --wallpaper or --print, not both")
+    if wallpaper:
+        try:
+            args.width, args.height = parse_wallpaper(wallpaper)
+        except ValueError as exc:
+            parser.error(str(exc))
+        return
+    if print_size:
+        dpi = getattr(args, "dpi", DEFAULT_PRINT_DPI)
+        try:
+            args.width, args.height = parse_print(print_size, dpi)
+        except ValueError as exc:
+            parser.error(str(exc))
 
 
 def _positive_int(value: str) -> int:
