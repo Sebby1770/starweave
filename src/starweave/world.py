@@ -58,6 +58,11 @@ _FEATURE_ODDS = {
     "pulsar": 0.26,
     "dust_lane": 0.48,
     "constellation": 0.35,
+    # 1.0.0 — appended. Do not reorder or renumber earlier keys.
+    "lensing": 0.30,
+    "occultation": 0.28,
+    "volume": 0.40,
+    "spectral": 0.33,
 }
 
 

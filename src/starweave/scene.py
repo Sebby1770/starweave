@@ -80,6 +80,16 @@ def build_document(
     if opts.stamp or opts.fingerprint:
         # Only when the glyph is painted — default posters stay byte-stable.
         doc.metadata["fingerprint"] = mark
+    if opts.sector_stamp:
+        # Opt-in. Default posters omit sector so pinned SVG bytes stay put.
+        from .sector import sector_of
+
+        sec = sector_of(world.seed)
+        doc.metadata["sector"] = {
+            "ra": sec["ra"],
+            "dec": sec["dec"],
+            "distance": sec["distance"],
+        }
     return doc
 
 

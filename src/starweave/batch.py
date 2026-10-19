@@ -71,6 +71,7 @@ def render_batch(
             stamp=ro.stamp,
             fingerprint=ro.fingerprint,
             caption=ro.caption,
+            sector_stamp=ro.sector_stamp,
         )
         path.write_text(svg, encoding="utf-8")
         world = World.from_seed(seed, palette)

@@ -4,6 +4,45 @@ All notable changes to Starweave are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.0.0] — 2026-10-19
+
+Sky coordinates, a printable zine, four new feature layers, and studio routes
+for audio and charts. Still pure stdlib. Pinned posters stay byte-stable.
+
+### Added
+- **`noise.value_noise`** — deterministic value noise in 0..1. Does not draw
+  from the caller's RNG, so a layer can sample a coherent field.
+- **`sector_of` / `neighbors`** — RA (hours), dec (degrees), and distance are
+  a SHA-256 of the seed string only. Palette does not move coordinates.
+  `starweave sector SEED [--neighbors N] [--html chart.html]` prints a text
+  table and can write a self-contained chart with inline SVG thumbnails.
+- **`starweave zine SEED --out zine.html`** — cover poster, epigraph, myth,
+  sector table, and neighbour names. `--palette`, `--neighbors`, and `--print`
+  are honoured (`--print` sets the cover size).
+- **Layers** (flags appended to `_FEATURE_ODDS`, own streams): `lensing`
+  (0.30), `occultation` (0.28), `volume` (0.40), `spectral` (0.33). Lensing is
+  a decorative ring from its own stream, not a warp of the starfield. Spectral
+  is a separate overlay; the stars layer is unchanged when the flag is off.
+- **Studio routes** (still bound to `127.0.0.1` only): `GET /song.wav`,
+  `GET /sector.html`, `GET /zine.html`. `GET /render.svg` also accepts
+  `only`, `without`, `wallpaper`, and `print`.
+- **Explorer** — layer checkboxes (`without`), wallpaper select, a sector
+  strip, and an audio element aimed at `/song.wav?seed=`. `file://` stays a
+  hint to run `starweave serve`.
+- **`--sector-stamp`** — embeds sector ra/dec/distance in SVG metadata.
+  Default off, so the three pinned posters do not gain a sector field.
+  `--reproduce` round-trips a stamp when the file has one, and still accepts
+  old SVGs that lack it.
+
+### Stability
+- `tests/golden_posters.json` pins SHA-256 of three full SVGs from 0.8.0
+  (`Sebby's launch` / aurora, `late night code` / auto, `deep field` /
+  synthwave). With the new flags forced off, the only byte change is the
+  generator string (`starweave 1.0.0`). Feature odds stay append-only.
+
+### Changed
+- Version **1.0.0**
+
 ## [0.8.0] — 2026-08-18
 
 Local studio server, poster packs, seed atlas, landscape prints, and an

@@ -47,7 +47,8 @@ def _fingerprint_attr(svg: str) -> str:
 
 class VersionTests(unittest.TestCase):
     def test_version_is_080(self) -> None:
-        self.assertEqual(__version__, "0.8.0")
+        # Package version advances with each release; 0.8 features remain.
+        self.assertGreaterEqual(tuple(int(p) for p in __version__.split(".")[:2]), (0, 8))
 
 
 class LandscapePrintTests(unittest.TestCase):

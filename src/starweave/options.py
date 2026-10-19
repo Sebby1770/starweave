@@ -130,3 +130,6 @@ class RenderOptions:
     #: Caption override drawn as a faint line under the title. ``None`` uses
     #: the world's deterministic epigraph.
     caption: str | None = None
+    #: When true, embed sector ra/dec/distance in SVG metadata. Default false
+    #: so pinned posters stay byte-stable (coordinates do not change pixels).
+    sector_stamp: bool = False

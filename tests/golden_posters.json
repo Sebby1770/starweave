@@ -1,0 +1,21 @@
+{
+  "description": "SHA-256 of the full SVG from render_poster at starweave 0.8.0 (default 1440x900, animate off). 1.0.0 keeps these bytes when lensing/occultation/volume/spectral are off, except the embedded generator string which reads starweave 1.0.0.",
+  "generator": "starweave 0.8.0",
+  "posters": [
+    {
+      "seed": "Sebby's launch",
+      "palette": "aurora",
+      "sha256": "756aac993067e5b28e1e5dee5c1ef7550c35ece22c0833c675c48a31f72e7a09"
+    },
+    {
+      "seed": "late night code",
+      "palette": "auto",
+      "sha256": "fcbff9847456a704922e8128de8526fba61751d28a4deb0dd738602b210e7f08"
+    },
+    {
+      "seed": "deep field",
+      "palette": "synthwave",
+      "sha256": "37f2b0223f494c0381d8138392748df97e5b3875d25f22c090331793e7c59292"
+    }
+  ]
+}

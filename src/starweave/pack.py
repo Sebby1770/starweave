@@ -48,6 +48,7 @@ def pack_member(
         theme=theme,
         minify=minify,
         caption=ro.caption,
+        sector_stamp=ro.sector_stamp,
     )
     world = World.from_seed(seed, palette)
     if theme is not None:

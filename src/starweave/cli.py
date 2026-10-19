@@ -11,7 +11,9 @@ from .batch import render_batch
 from .compare import render_compare_html
 from .gallery import cells_for, render_gallery
 from .morph import morph_cells, render_morph, write_morph_frames
-from .layers import DEFAULT_LAYERS, LAYERS_BY_NAME, Layer
+from .layers import DEFAULT_LAYERS, Layer, select_layers
+from .sector import format_sector_table, render_sector_chart
+from .zine import render_zine
 from .options import (
     DEFAULT_HEIGHT,
     DEFAULT_PLANETS,
@@ -55,6 +57,10 @@ def main(argv: list[str] | None = None) -> int:
         return _run_pack_cmd(argv[1:])
     if argv and argv[0] == "atlas":
         return _run_atlas_cmd(argv[1:])
+    if argv and argv[0] == "sector":
+        return _run_sector_cmd(argv[1:])
+    if argv and argv[0] == "zine":
+        return _run_zine_cmd(argv[1:])
 
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -204,6 +210,7 @@ def main(argv: list[str] | None = None) -> int:
             minify=bool(getattr(args, "minify", False)),
             layers=layers,
             caption=getattr(args, "caption", None),
+            sector_stamp=bool(getattr(args, "sector_stamp", False)),
         )
     except ValueError as exc:
         parser.error(str(exc))
@@ -323,6 +330,7 @@ def _run_seed_list(args: argparse.Namespace, parser: argparse.ArgumentParser) ->
                 minify=bool(getattr(args, "minify", False)),
                 layers=layers,
                 caption=getattr(args, "caption", None),
+                sector_stamp=bool(getattr(args, "sector_stamp", False)),
             )
         except ValueError as exc:
             parser.error(str(exc))
@@ -633,6 +641,74 @@ def _run_pack_cmd(argv: list[str]) -> int:
     return 0
 
 
+def _run_sector_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave sector",
+        description="Print sky coordinates and nearest catalogue neighbours for a seed.",
+    )
+    parser.add_argument("seed", help="Seed phrase.")
+    parser.add_argument("--neighbors", type=int, default=8, help="How many neighbours (clamped 1..24).")
+    parser.add_argument("--html", metavar="FILE", help="Write a self-contained HTML chart with inline SVG thumbnails.")
+    parser.add_argument("--palette", choices=CHOICES, default="aurora", help="Palette for thumbnails (does not move coordinates).")
+    parser.add_argument("--quiet", action="store_true", help="Skip the status line when writing --html.")
+    args = parser.parse_args(argv)
+    print(format_sector_table(args.seed, args.neighbors), end="")
+    if args.html:
+        html = render_sector_chart(args.seed, args.neighbors, palette=args.palette)
+        output = Path(args.html)
+        _write(output, html, False)
+        if not args.quiet:
+            print(f"Wrote {output}")
+    return 0
+
+
+def _run_zine_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave zine",
+        description="Write a self-contained HTML zine (cover poster, myth, sector, neighbours).",
+    )
+    parser.add_argument("seed", help="Seed phrase.")
+    parser.add_argument("--out", required=True, help="Output HTML path.")
+    parser.add_argument("--palette", choices=CHOICES, default="auto")
+    parser.add_argument("--neighbors", type=int, default=3, help="Neighbour count (clamped 1..24).")
+    parser.add_argument("--width", type=_positive_int, default=None)
+    parser.add_argument("--height", type=_positive_int, default=None)
+    parser.add_argument(
+        "--print",
+        dest="print_size",
+        metavar="PRESET",
+        help="Print size passed through to the cover poster (overrides --width/--height).",
+    )
+    parser.add_argument("--dpi", type=_positive_int, default=DEFAULT_PRINT_DPI)
+    parser.add_argument("--quiet", action="store_true")
+    args = parser.parse_args(argv)
+    if args.print_size and (args.width or args.height):
+        parser.error("use either --print or --width/--height")
+    if args.print_size:
+        try:
+            width, height = parse_print(args.print_size, args.dpi)
+        except ValueError as exc:
+            parser.error(str(exc))
+    else:
+        width = args.width or DEFAULT_WIDTH
+        height = args.height or DEFAULT_HEIGHT
+    try:
+        html = render_zine(
+            args.seed,
+            palette=args.palette,
+            neighbors=args.neighbors,
+            width=width,
+            height=height,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
+    output = Path(args.out)
+    _write(output, html, False)
+    if not args.quiet:
+        print(f"Wrote {output}")
+    return 0
+
+
 def _run_atlas_cmd(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="starweave atlas",
@@ -720,6 +796,7 @@ def _run_gallery(args: argparse.Namespace, seed: str) -> int:
         stamp=args.stamp,
         fingerprint=bool(getattr(args, "fingerprint", False)),
         caption=getattr(args, "caption", None),
+        sector_stamp=bool(getattr(args, "sector_stamp", False)),
     )
     try:
         cells = cells_for(
@@ -769,6 +846,7 @@ def _run_reproduce(args: argparse.Namespace) -> int:
         animate=params.get("animated", False),
         minify=bool(getattr(args, "minify", False)),
         caption=params.get("caption"),
+        sector_stamp=isinstance(params.get("sector"), dict),
     )
     output = Path(args.out or "reproduced.svg")
     _write(output, svg, args.open)
@@ -791,6 +869,7 @@ def _run_morph(args: argparse.Namespace, seed: str) -> int:
         stamp=args.stamp,
         fingerprint=bool(getattr(args, "fingerprint", False)),
         caption=getattr(args, "caption", None),
+        sector_stamp=bool(getattr(args, "sector_stamp", False)),
     )
     minify = bool(getattr(args, "minify", False))
     out_dir = getattr(args, "out_dir", None)
@@ -843,21 +922,7 @@ def _write(output: Path, text: str, open_after: bool) -> None:
 
 
 def _select_layers(only: str | None, without: str | None) -> tuple[Layer, ...]:
-    def parse(spec: str | None) -> list[str]:
-        if not spec:
-            return []
-        return [name.strip() for name in spec.split(",") if name.strip()]
-
-    only_names = parse(only)
-    without_names = parse(without)
-    unknown = (set(only_names) | set(without_names)) - set(LAYERS_BY_NAME)
-    if unknown:
-        valid = ", ".join(LAYERS_BY_NAME)
-        raise ValueError(f"unknown layer(s): {', '.join(sorted(unknown))}. Valid: {valid}")
-
-    chosen = set(only_names) if only_names else set(LAYERS_BY_NAME)
-    chosen -= set(without_names)
-    return tuple(layer for layer in DEFAULT_LAYERS if layer.name in chosen)
+    return select_layers(only, without)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -911,6 +976,11 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--animate", action="store_true", help="Emit an animated SVG (twinkle/drift/orbit).")
     parser.add_argument("--stamp", action="store_true", help="Draw a corner micro-label with a short content hash (also paints the fingerprint glyph).")
     parser.add_argument(
+        "--sector-stamp",
+        action="store_true",
+        help="Embed sector ra/dec/distance in SVG metadata (off by default; pinned posters stay byte-stable).",
+    )
+    parser.add_argument(
         "--fingerprint",
         action="store_true",
         help="Draw an 8×8 content-hash glyph in the corner (also implied by --stamp).",
@@ -950,7 +1020,8 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.epilog = (
         "subcommands: serve [--port 8765] | pack SEED… --out pack.zip | "
-        "atlas --seed-list FILE --json atlas.json | batch | compare | diff | validate | palette-preview"
+        "atlas --seed-list FILE --json atlas.json | sector SEED [--neighbors N] [--html FILE] | "
+        "zine SEED --out FILE | batch | compare | diff | validate | palette-preview"
     )
     return parser
 

@@ -104,6 +104,18 @@ starweave "catalog entry" --fingerprint --out marked.svg
 # Local studio: real Python SHA-256 SVGs in the browser (127.0.0.1 only).
 starweave serve --port 8765
 # then open http://127.0.0.1:8765/  — preview is GET /render.svg?seed=…
+# also GET /song.wav  /sector.html  /zine.html
+
+# Where the seed sits on the sky, plus nearest catalogue neighbours.
+starweave sector "deep field" --neighbors 8
+starweave sector "deep field" --neighbors 8 --html chart.html
+
+# A self-contained zine: cover SVG, epigraph, myth, sector, neighbours.
+starweave zine "deep field" --palette synthwave --neighbors 3 --out zine.html
+starweave zine "deep field" --print a4 --out zine-a4.html
+
+# Opt in to sector coordinates inside SVG metadata (default posters omit them).
+starweave "deep field" --sector-stamp --out stamped.svg
 
 # Poster pack: one SVG per seed + manifest.json in a zip.
 starweave pack "orbit coffee" "midnight compiler" "tidal lock" --out pack.zip
@@ -146,6 +158,22 @@ label), a **wormhole** (concentric funnel rings into a dark throat), a
 denser **nebula clusters**, a **strange attractor**, or an **L-system filament**
 — each on its own stream so the rest of the sky never jitters when a feature flips.
 
+1.0 adds four more, still append-only on the features stream: a decorative
+**lensing** ring (its own center — it does not move existing stars), an
+**occultation** mask that clips only dots drawn in that layer, **volume**
+nebula blobs placed with value noise, and a **spectral** tint overlay. The
+stars layer itself is not recolored when `spectral` is off.
+
+### Stability promise
+
+Three default posters are pinned in [`tests/golden_posters.json`](tests/golden_posters.json)
+(`Sebby's launch` / aurora, `late night code` / auto, `deep field` / synthwave,
+1440×900, not animated). New features are new flags at the end of
+`_FEATURE_ODDS`, new RNG streams, and new layers. They do not rewrite the
+bytes of older layers on seeds that do not roll the new flags. Sector
+coordinates are not part of the default SVG: pass `--sector-stamp` to embed
+ra/dec. Old SVGs that lack a sector field still `--reproduce`.
+
 A prebuilt explorer lives at [`web/explorer.html`](web/explorer.html). Inspect a
 seed with:
 
@@ -184,12 +212,16 @@ starweave "orbit coffee" --myth
 | `--dump-world FILE` | Write world JSON to FILE (no render unless `--out` too). |
 | `--myth` | Print the constellation's generated origin myth. |
 | `--reproduce FILE` | Regenerate a poster from an SVG's embedded metadata. |
+| `--sector-stamp` | Embed sector ra/dec/distance in metadata (default off). |
+| `sector SEED [--neighbors N] [--html FILE]` | Text table of ra, dec, distance, child seed; optional HTML chart. |
+| `zine SEED --out FILE [--palette] [--neighbors N] [--print]` | HTML zine with an inline cover poster. |
+| `serve` routes | `/`, `/render.svg` (`only`, `without`, `wallpaper`, `print`), `/compare.html`, `/song.wav`, `/sector.html`, `/zine.html`. |
 | `--title` / `--no-title` | Override or hide the poster title. |
 | `--list-palettes` / `--list-layers` | Discoverability. |
 | `batch BASE --count N --out DIR` | Seed family `BASE#0`…`BASE#N-1` + index + manifest. |
 | `diff SEED_A SEED_B [--json]` | Compare World knobs / features between two seeds. |
 | `compare SEED_A SEED_B --html FILE` | Two posters + a World-diff table. |
-| `serve [--port 8765]` | Local studio on 127.0.0.1 (`/`, `/render.svg`, `/compare.html`). |
+| `serve [--port 8765]` | Local studio on 127.0.0.1 only (`/`, `/render.svg`, `/compare.html`, `/song.wav`, `/sector.html`, `/zine.html`). |
 | `pack SEED… --out ZIP` | Zip of SVGs + `manifest.json` (also `--seed-list` / `--pack`). |
 | `atlas --seed-list FILE --json FILE` | Catalogue: name, features, constellation, epigraph. |
 | `palette-preview --out FILE` | SVG swatch strip of every palette. |
@@ -220,6 +252,9 @@ diff = diff_worlds(World.from_seed("a"), World.from_seed("b"))
 src/starweave/
   world.py           seed -> World (mood, knobs, features, name, RNG streams, diff)
   layers.py          composable Layer classes painted back-to-front
+  noise.py           deterministic value noise (0..1)
+  sector.py          seed -> ra/dec/distance and neighbour chart
+  zine.py            self-contained HTML zine
   scene.py           World + layers -> SvgDoc (+ content hash stamp)
   svg.py             SVG document builder
   options.py         RenderOptions + wallpaper / print presets

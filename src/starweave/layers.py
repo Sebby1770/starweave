@@ -13,6 +13,7 @@ from __future__ import annotations
 import math
 import random
 
+from .noise import value_noise
 from .options import RenderOptions
 from .svg import SvgDoc, esc, fmt
 from .world import World
@@ -1258,6 +1259,223 @@ class Horizon(Layer):
 
 
 # --------------------------------------------------------------------------- #
+# Gravitational lensing — decorative ring, not a warp of the starfield
+# --------------------------------------------------------------------------- #
+_SPECTRUM = (
+    "#ff4d4d",
+    "#ff9f1c",
+    "#ffe66d",
+    "#7dffb3",
+    "#4cc9f0",
+    "#6c8cff",
+    "#c77dff",
+)
+
+
+class Lensing(Layer):
+    """Extra star-like dots around a center rolled on the ``lensing`` stream.
+
+    The center is independent of the black-hole and galaxy streams (option a:
+    a decorative lens, not a displacement of existing stars). Drawn only when
+    ``lensing`` is on and the world also has a black hole or a galaxy.
+    """
+
+    name = "lensing"
+    requires = "lensing"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        if not (world.has("blackhole") or world.has("galaxy")):
+            return
+        rng = self.rng(world)
+        w, h = opts.width, opts.height
+        cx = w * rng.uniform(0.28, 0.72)
+        cy = h * rng.uniform(0.26, 0.68)
+        radius = min(w, h) * rng.uniform(0.07, 0.15)
+        count = rng.randint(28, 46)
+        color = rng.choice(world.palette.stars)
+        accent = rng.choice(world.palette.accent)
+        dots: list[str] = []
+        for i in range(count):
+            angle = (i / count) * math.tau
+            # Pure function of angle and radius — no other stream.
+            rad = radius * (1.0 + 0.12 * math.sin(3.0 * angle))
+            px = cx + math.cos(angle) * rad
+            py = cy + math.sin(angle) * rad * 0.78
+            size = 0.45 + 0.9 * abs(math.sin(2.0 * angle))
+            fill = color if i % 3 else accent
+            opacity = 0.28 + 0.45 * abs(math.cos(angle))
+            dots.append(
+                f'<circle cx="{fmt(px)}" cy="{fmt(py)}" r="{fmt(size)}" '
+                f'fill="{fill}" opacity="{opacity:.2f}" />'
+            )
+        doc.add(
+            f'<g class="lensing" style="mix-blend-mode: screen">\n'
+            + "\n".join(dots)
+            + "\n</g>"
+        )
+
+
+# --------------------------------------------------------------------------- #
+# Occultation — a moon-like mask that clips only this layer's dots
+# --------------------------------------------------------------------------- #
+class Occultation(Layer):
+    """A circular mask clips a handful of dots drawn here, never the starfield.
+
+    When ``animate`` is set, a CSS transform rides on the mask itself.
+    """
+
+    name = "occultation"
+    requires = "occultation"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        rng = self.rng(world)
+        w, h = opts.width, opts.height
+        cx = w * rng.uniform(0.18, 0.82)
+        cy = h * rng.uniform(0.14, 0.62)
+        radius = min(w, h) * rng.uniform(0.055, 0.11)
+        mask_id = doc.ref("occ")
+        disc = world.palette.stars[0]
+        shade = world.palette.background[1]
+        doc.add_def(
+            f'<mask id="{mask_id}" class="occultation-mask">'
+            f'<rect width="{w}" height="{h}" fill="white" />'
+            f'<circle cx="{fmt(cx)}" cy="{fmt(cy)}" r="{fmt(radius)}" fill="black" />'
+            f"</mask>"
+        )
+        if opts.animate:
+            drift = rng.uniform(12, 28)
+            dur = rng.uniform(12, 20)
+            doc.add_keyframes(
+                "occult",
+                (
+                    "from{transform:translate(0px,0px)}"
+                    f"to{{transform:translate({fmt(drift)}px,{fmt(-drift * 0.55)}px)}}"
+                ),
+            )
+            doc.add_rule(
+                f"#{mask_id}{{animation:{doc.ref('occult')} {dur:.1f}s ease-in-out infinite alternate}}"
+            )
+        count = rng.randint(10, 18)
+        dots: list[str] = []
+        for _ in range(count):
+            ang = rng.uniform(0, math.tau)
+            dist = rng.uniform(0, radius * 1.35)
+            px = cx + math.cos(ang) * dist
+            py = cy + math.sin(ang) * dist
+            size = rng.uniform(0.5, 1.6)
+            color = rng.choice(world.palette.stars)
+            opacity = rng.uniform(0.45, 0.95)
+            dots.append(
+                f'<circle cx="{fmt(px)}" cy="{fmt(py)}" r="{fmt(size)}" '
+                f'fill="{color}" opacity="{opacity:.2f}" />'
+            )
+        parts = [
+            f'<g class="occultation" mask="url(#{mask_id})">',
+            *dots,
+            "</g>",
+            (
+                f'<circle class="occultation-disc" cx="{fmt(cx)}" cy="{fmt(cy)}" r="{fmt(radius)}" '
+                f'fill="{shade}" opacity="0.55" />'
+            ),
+            (
+                f'<circle cx="{fmt(cx - radius * 0.18)}" cy="{fmt(cy - radius * 0.1)}" r="{fmt(radius * 0.92)}" '
+                f'fill="{disc}" opacity="0.08" />'
+            ),
+        ]
+        doc.add("\n".join(parts))
+
+
+# --------------------------------------------------------------------------- #
+# Volume — soft nebula blobs placed with value noise
+# --------------------------------------------------------------------------- #
+class Volume(Layer):
+    """Screen-blended nebula blobs. Positions come from :func:`value_noise`.
+
+    The existing ``nebula`` layer is untouched; this one has its own stream.
+    """
+
+    name = "volume"
+    requires = "volume"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        rng = self.rng(world)
+        field = random.Random(rng.randrange(1 << 30))
+        w, h = opts.width, opts.height
+        count = rng.randint(4, 7)
+        shapes: list[str] = []
+        for i in range(count):
+            nx = value_noise(field, 0.15 + i * 0.37, 0.42, octaves=4)
+            ny = value_noise(field, 1.1, 0.2 + i * 0.33, octaves=4)
+            cx = nx * w
+            cy = ny * h
+            rx = w * rng.uniform(0.06, 0.16)
+            ry = h * rng.uniform(0.05, 0.14)
+            color = rng.choice(world.palette.nebula)
+            opacity = rng.uniform(0.08, 0.16 + 0.12 * world.turbulence)
+            rotation = rng.uniform(0, 180)
+            shapes.append(
+                f'<ellipse cx="{fmt(cx)}" cy="{fmt(cy)}" rx="{fmt(rx)}" ry="{fmt(ry)}" '
+                f'fill="{color}" opacity="{opacity:.2f}" filter="{doc.url("soft")}" '
+                f'transform="rotate({fmt(rotation)} {fmt(cx)} {fmt(cy)})" />'
+            )
+        doc.add(
+            '<g class="volume" style="mix-blend-mode: screen">\n'
+            + "\n".join(shapes)
+            + "\n</g>"
+        )
+
+
+# --------------------------------------------------------------------------- #
+# Spectral — tint overlay. Stars.build is not branched on this flag.
+# --------------------------------------------------------------------------- #
+class Spectral(Layer):
+    """Feature-gated spectral tint on its own ``spectral`` stream.
+
+    When the flag is off this layer does not run, so the stars layer bytes
+    stay exactly as they were. Positions prefer the starfield already stored
+    on the document; colours come only from this stream.
+    """
+
+    name = "spectral"
+    requires = "spectral"
+
+    def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
+        rng = self.rng(world)
+        w, h = opts.width, opts.height
+        shared = doc.shared.get("stars")
+        points = list(shared) if isinstance(shared, list) else []
+        dots: list[str] = []
+        if points:
+            rng.shuffle(points)
+            chosen = points[: max(8, len(points) // 5)]
+            for point in chosen:
+                x, y, radius = float(point[0]), float(point[1]), float(point[2])
+                tint = rng.choice(_SPECTRUM)
+                opacity = rng.uniform(0.22, 0.48)
+                dots.append(
+                    f'<circle cx="{fmt(x)}" cy="{fmt(y)}" r="{fmt(radius * 2.1)}" '
+                    f'fill="{tint}" opacity="{opacity:.2f}" />'
+                )
+        else:
+            count = max(12, opts.stars // 8)
+            for _ in range(count):
+                x = rng.uniform(0, w)
+                y = rng.uniform(0, h)
+                radius = rng.uniform(0.7, 1.8)
+                tint = rng.choice(_SPECTRUM)
+                opacity = rng.uniform(0.25, 0.5)
+                dots.append(
+                    f'<circle cx="{fmt(x)}" cy="{fmt(y)}" r="{fmt(radius)}" '
+                    f'fill="{tint}" opacity="{opacity:.2f}" />'
+                )
+        doc.add(
+            '<g class="spectral" style="mix-blend-mode: screen">\n'
+            + "\n".join(dots)
+            + "\n</g>"
+        )
+
+
+# --------------------------------------------------------------------------- #
 # Title / catalogue text
 # --------------------------------------------------------------------------- #
 class Title(Layer):
@@ -1406,6 +1624,10 @@ DEFAULT_LAYERS: tuple[Layer, ...] = (
     Satellite(),
     Moon(),
     Horizon(),
+    Lensing(),
+    Occultation(),
+    Volume(),
+    Spectral(),
     Title(),
     Stamp(),
     Fingerprint(),
@@ -1413,3 +1635,23 @@ DEFAULT_LAYERS: tuple[Layer, ...] = (
 
 #: Lookup by name, for the ``--only`` / ``--without`` CLI flags.
 LAYERS_BY_NAME: dict[str, Layer] = {layer.name: layer for layer in DEFAULT_LAYERS}
+
+
+def select_layers(only: str | None = None, without: str | None = None) -> tuple[Layer, ...]:
+    """Keep ``only`` names (or every layer) and then drop ``without`` names."""
+
+    def parse(spec: str | None) -> list[str]:
+        if not spec:
+            return []
+        return [name.strip() for name in spec.split(",") if name.strip()]
+
+    only_names = parse(only)
+    without_names = parse(without)
+    unknown = (set(only_names) | set(without_names)) - set(LAYERS_BY_NAME)
+    if unknown:
+        valid = ", ".join(LAYERS_BY_NAME)
+        raise ValueError(f"unknown layer(s): {', '.join(sorted(unknown))}. Valid: {valid}")
+
+    chosen = set(only_names) if only_names else set(LAYERS_BY_NAME)
+    chosen -= set(without_names)
+    return tuple(layer for layer in DEFAULT_LAYERS if layer.name in chosen)

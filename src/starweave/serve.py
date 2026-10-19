@@ -10,11 +10,22 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from .compare import render_compare_html
-from .options import DEFAULT_HEIGHT, DEFAULT_PLANETS, DEFAULT_STARS, DEFAULT_WIDTH, parse_print
+from .layers import select_layers
+from .options import (
+    DEFAULT_HEIGHT,
+    DEFAULT_PLANETS,
+    DEFAULT_STARS,
+    DEFAULT_WIDTH,
+    parse_print,
+    parse_wallpaper,
+)
 from .palette import CHOICES
 from .render import render_poster
-from .themes import THEME_CHOICES
+from .sector import render_sector_chart
+from .themes import THEME_CHOICES, apply_theme, get_theme
 from .webexport import explorer_html
+from .world import World
+from .zine import render_zine
 
 DEFAULT_PORT = 8765
 STUDIO_HOST = "127.0.0.1"
@@ -43,27 +54,49 @@ def _as_flag(raw: str) -> bool:
     return raw.strip().lower() in {"1", "true", "yes", "on"}
 
 
-def render_from_query(qs: dict[str, list[str]]) -> str:
-    """Render a poster from ``/render.svg`` query parameters."""
-
-    seed = _first(qs, "seed", "starweave") or "starweave"
-    palette = _first(qs, "palette", "aurora") or "aurora"
+def _palette_and_theme(qs: dict[str, list[str]], *, default_palette: str) -> tuple[str, str | None]:
+    palette = _first(qs, "palette", default_palette) or default_palette
     if palette not in CHOICES:
         raise ValueError(f"unknown palette {palette!r}")
     theme = _first(qs, "theme", "") or None
     if theme is not None and theme not in THEME_CHOICES:
         raise ValueError(f"unknown theme {theme!r}")
-    width = _as_int(_first(qs, "width"), DEFAULT_WIDTH)
-    height = _as_int(_first(qs, "height"), DEFAULT_HEIGHT)
+    return palette, theme
+
+
+def _canvas_from_query(
+    qs: dict[str, list[str]],
+    *,
+    default_width: int,
+    default_height: int,
+) -> tuple[int, int]:
+    width = _as_int(_first(qs, "width"), default_width)
+    height = _as_int(_first(qs, "height"), default_height)
     dpi = _as_int(_first(qs, "dpi"), 96, hi=600)
     print_spec = _first(qs, "print", "")
+    wallpaper = _first(qs, "wallpaper", "")
+    if print_spec and wallpaper:
+        raise ValueError("use either wallpaper or print, not both")
     if print_spec:
-        width, height = parse_print(print_spec, dpi)
+        return parse_print(print_spec, dpi)
+    if wallpaper:
+        return parse_wallpaper(wallpaper)
+    return width, height
+
+
+def render_from_query(qs: dict[str, list[str]]) -> str:
+    """Render a poster from ``/render.svg`` query parameters."""
+
+    seed = _first(qs, "seed", "starweave") or "starweave"
+    palette, theme = _palette_and_theme(qs, default_palette="aurora")
+    width, height = _canvas_from_query(qs, default_width=DEFAULT_WIDTH, default_height=DEFAULT_HEIGHT)
     stars = _as_int(_first(qs, "stars"), DEFAULT_STARS, hi=5000)
     planets = _as_int(_first(qs, "planets"), DEFAULT_PLANETS, hi=32)
     variant = _as_int(_first(qs, "variant"), 0, lo=0, hi=10_000)
     caption = _first(qs, "caption", "") or None
     title = _first(qs, "title", "") or None
+    only = _first(qs, "only", "") or None
+    without = _first(qs, "without", "") or None
     return render_poster(
         seed,
         width=width,
@@ -80,6 +113,62 @@ def render_from_query(qs: dict[str, list[str]]) -> str:
         theme=theme,
         minify=_as_flag(_first(qs, "minify")),
         caption=caption,
+        layers=select_layers(only, without),
+        sector_stamp=_as_flag(_first(qs, "sector_stamp")),
+    )
+
+
+def song_from_query(qs: dict[str, list[str]]) -> bytes:
+    """WAV bytes for ``/song.wav`` (same World as ``--sonify``)."""
+
+    from .sonify import sonify
+
+    seed = _first(qs, "seed", "starweave") or "starweave"
+    palette, theme = _palette_and_theme(qs, default_palette="aurora")
+    if theme is not None:
+        palette = get_theme(theme).palette
+    variant = _as_int(_first(qs, "variant"), 0, lo=0, hi=10_000)
+    raw_seconds = _first(qs, "seconds", "")
+    seconds = 12.0
+    if raw_seconds:
+        try:
+            seconds = float(raw_seconds)
+        except ValueError as exc:
+            raise ValueError(f"not a number: {raw_seconds!r}") from exc
+        if seconds < 1 or seconds > 60:
+            raise ValueError("seconds out of range 1..60")
+    world = World.from_seed(seed, palette, variant)
+    if theme is not None:
+        apply_theme(world, get_theme(theme))
+    return sonify(world, seconds=seconds)
+
+
+def sector_html_from_query(qs: dict[str, list[str]]) -> str:
+    """HTML sector chart for ``/sector.html``."""
+
+    seed = _first(qs, "seed", "starweave") or "starweave"
+    palette, _theme = _palette_and_theme(qs, default_palette="aurora")
+    count = _as_int(_first(qs, "neighbors"), 8, lo=1, hi=24)
+    return render_sector_chart(seed, count, palette=palette)
+
+
+def zine_html_from_query(qs: dict[str, list[str]]) -> str:
+    """HTML zine for ``/zine.html``."""
+
+    seed = _first(qs, "seed", "starweave") or "starweave"
+    palette, _theme = _palette_and_theme(qs, default_palette="auto")
+    count = _as_int(_first(qs, "neighbors"), 3, lo=1, hi=24)
+    width, height = _canvas_from_query(qs, default_width=DEFAULT_WIDTH, default_height=DEFAULT_HEIGHT)
+    stars = _as_int(_first(qs, "stars"), DEFAULT_STARS, hi=5000)
+    planets = _as_int(_first(qs, "planets"), DEFAULT_PLANETS, hi=32)
+    return render_zine(
+        seed,
+        palette=palette,
+        neighbors=count,
+        width=width,
+        height=height,
+        stars=stars,
+        planets=planets,
     )
 
 
@@ -110,7 +199,7 @@ def compare_from_query(qs: dict[str, list[str]]) -> str:
 
 
 class StudioHandler(http.server.BaseHTTPRequestHandler):
-    """GET / explorer, GET /render.svg real poster, GET /compare.html."""
+    """GET / explorer, /render.svg, /compare.html, /song.wav, /sector.html, /zine.html."""
 
     def log_message(self, fmt: str, *args: Any) -> None:
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
@@ -131,6 +220,18 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                 html = compare_from_query(qs)
                 self._send(200, "text/html; charset=utf-8", html)
                 return
+            if path == "/song.wav":
+                wav = song_from_query(qs)
+                self._send_bytes(200, "audio/wav", wav)
+                return
+            if path == "/sector.html":
+                html = sector_html_from_query(qs)
+                self._send(200, "text/html; charset=utf-8", html)
+                return
+            if path == "/zine.html":
+                html = zine_html_from_query(qs)
+                self._send(200, "text/html; charset=utf-8", html)
+                return
             if path == "/favicon.ico":
                 self.send_response(204)
                 self.end_headers()
@@ -141,13 +242,15 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
         self._send(404, "text/plain; charset=utf-8", "not found\n")
 
     def _send(self, status: int, content_type: str, body: str) -> None:
-        data = body.encode("utf-8")
+        self._send_bytes(status, content_type, body.encode("utf-8"))
+
+    def _send_bytes(self, status: int, content_type: str, body: bytes) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(data)
+        self.wfile.write(body)
 
 
 class StudioServer:
@@ -197,6 +300,9 @@ def run_studio(port: int = DEFAULT_PORT, *, open_browser: bool = False) -> int:
     print("  GET /              explorer (wired to /render.svg)")
     print("  GET /render.svg    real render_poster SVG")
     print("  GET /compare.html  two-seed compare")
+    print("  GET /song.wav      sonify WAV")
+    print("  GET /sector.html   sector chart")
+    print("  GET /zine.html     zine")
     if open_browser:
         import webbrowser
 

@@ -39,6 +39,13 @@
   body.is-studio .studio-only{display:inline-flex}
   body.is-studio .file-only{display:none}
   .studio-only{display:none}
+  .studio-block{display:none}
+  body.is-studio .studio-block{display:block}
+  .layers{display:none;flex-wrap:wrap;gap:6px 12px;margin:0 0 14px}
+  body.is-studio .layers{display:flex}
+  .layers label{flex-direction:row;align-items:center;gap:4px;font-size:11px;color:#9fb0c7;text-transform:none}
+  .sectorstrip{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:0 0 12px;font-size:13px}
+  .sectorstrip audio{height:32px;max-width:260px}
 </style>
 </head>
 <body>
@@ -88,11 +95,26 @@
         <option value="poster-18x24-landscape">18×24 landscape</option>
       </select>
     </label>
+    <label>wallpaper
+      <select id="wall" title="Wallpaper preset for /render.svg (used instead of print when set)">
+        <option value="">none</option>
+        <option value="desktop">desktop</option>
+        <option value="1080p">1080p</option>
+        <option value="1440p">1440p</option>
+        <option value="4k">4k</option>
+      </select>
+    </label>
     <button id="shuffle" title="random phrase"><i>↻</i> shuffle</button>
     <button id="tune" title="play the seed's tune"><i>♪</i> play tune</button>
     <button id="copy" title="copy seed + print hint">copy seed</button>
     <button id="dl" title="download SVG of the current view"><i>↓</i> download SVG</button>
     <a class="studio-only" id="cmp" href="/compare.html?a=the%20long%20quiet%20between%20stars&amp;b=ember%20tide%20at%20the%20world's%20edge" style="text-decoration:none"><button type="button">compare</button></a>
+  </div>
+  <div id="layers" class="layers" aria-label="layers"></div>
+  <div id="sectorstrip" class="sectorstrip studio-block">
+    <a id="sectorlink" href="/sector.html?seed=the%20long%20quiet%20between%20stars">sector chart</a>
+    <a id="zinelink" href="/zine.html?seed=the%20long%20quiet%20between%20stars">zine</a>
+    <audio id="song" controls preload="none" src="/song.wav?seed=the%20long%20quiet%20between%20stars"></audio>
   </div>
   <div class="ctrl file-only">
     <button id="play">▶ play</button>
@@ -174,19 +196,33 @@
     q.set('seed',sa);
     var pal=$('palette').value; if(pal) q.set('palette',pal);
     var th=$('theme').value; if(th) q.set('theme',th);
-    var p=$('printsz').value; if(p) q.set('print',p);
+    var p=$('printsz').value;
+    var wall=$('wall')&&$('wall').value;
+    if(wall) q.set('wallpaper',wall);
+    else if(p) q.set('print',p);
+    var off=[],boxes=document.querySelectorAll('#layers input[type=checkbox]');
+    for(var i=0;i<boxes.length;i++) if(!boxes[i].checked) off.push(boxes[i].value);
+    if(off.length) q.set('without',off.join(','));
     return '/render.svg?'+q.toString();
   }
   function updateSub(){
-    var sa=$('sa').value||'starweave',p=$('printsz').value,label=p?(PRINTS[p]||p):'default canvas';
-    var hint=p?('starweave "'+sa+'" --print '+p):('starweave "'+sa+'"');
+    var sa=$('sa').value||'starweave',p=$('printsz').value,wall=$('wall')&&$('wall').value;
+    var label=wall?(wall+' wallpaper'):(p?(PRINTS[p]||p):'default canvas');
+    var hint=wall?('starweave "'+sa+'" --wallpaper '+wall):(p?('starweave "'+sa+'" --print '+p):('starweave "'+sa+'"'));
     var extra=studio?' Live preview is a real Python SHA-256 SVG from <code>/render.svg</code>.':' Static hint page — run <code>starweave serve</code> for the real renderer.';
     $('sub').innerHTML='A phrase becomes a deterministic little universe. Type, morph, and watch the words steer the sky. '+
       'Print size <b>'+esc(label)+'</b> · <a id="seedlink" href="'+printQuery(sa,p)+'">copy-seed</a> · <code>'+esc(hint)+'</code>.'+extra;
     if($('cmp')) $('cmp').href='/compare.html?a='+encodeURIComponent(sa)+'&b='+encodeURIComponent($('sb').value||sa)+
       ($('palette').value?('&palette='+encodeURIComponent($('palette').value)):'')+
       ($('theme').value?('&theme='+encodeURIComponent($('theme').value)):'')+
-      (p?('&print='+encodeURIComponent(p)):'');
+      (p && !wall?('&print='+encodeURIComponent(p)):'')+
+      (wall?('&wallpaper='+encodeURIComponent(wall)):'');
+    if($('sectorlink')) $('sectorlink').href='/sector.html?seed='+encodeURIComponent(sa);
+    if($('zinelink')) $('zinelink').href='/zine.html?seed='+encodeURIComponent(sa)+(p && !wall?('&print='+encodeURIComponent(p)):'');
+    if($('song') && $('song').getAttribute('data-seed')!==sa){
+      $('song').setAttribute('data-seed',sa);
+      $('song').src='/song.wav?seed='+encodeURIComponent(sa);
+    }
   }
   function ch(r,a){return a[(r()*a.length)|0];}
   function f(n){return Math.round(n*10)/10;}
@@ -257,6 +293,7 @@
   $('palette').addEventListener('change',kick);
   $('theme').addEventListener('change',kick);
   $('printsz').addEventListener('change',kick);
+  if($('wall')) $('wall').addEventListener('change',kick);
   if($('t')) $('t').addEventListener('input',function(){stop();render();});
   if($('play')) $('play').addEventListener('click',function(){timer?stop():play();});
   $('shuffle').addEventListener('click',function(){$('sa').value=POOL[(Math.random()*POOL.length)|0];if($('t'))$('t').value=0;kick();});
@@ -297,6 +334,19 @@
     var u=URL.createObjectURL(b);
     var a=document.createElement('a');a.href=u;a.download=name;a.click();URL.revokeObjectURL(u);
   });
+  var LAYERS=["background","nebula","nebula_clusters","blackhole","wormhole","supernova","pulsar","galaxy","dust_lane","attractor","aurora","filament","grid","orbits","stars","constellations","constellation","comets","planets","satellite","moon","horizon","lensing","occultation","volume","spectral","title","stamp","fingerprint"];
+  var layerHost=$('layers');
+  if(layerHost){
+    LAYERS.forEach(function(name){
+      var lab=document.createElement('label');
+      var cb=document.createElement('input');
+      cb.type='checkbox'; cb.checked=true; cb.value=name;
+      cb.addEventListener('change',kick);
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(' '+name));
+      layerHost.appendChild(lab);
+    });
+  }
   render();
 })();
 </script>
