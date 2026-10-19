@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .atlas import build_atlas
 from .batch import render_batch
+from .catalogue import catalogue_html, recent, record_render
 from .compare import render_compare_html
 from .gallery import cells_for, render_gallery
 from .morph import morph_cells, render_morph, write_morph_frames
@@ -61,6 +62,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_sector_cmd(argv[1:])
     if argv and argv[0] == "zine":
         return _run_zine_cmd(argv[1:])
+    if argv and argv[0] == "catalogue":
+        return _run_catalogue_cmd(argv[1:])
 
     parser = _build_parser()
     args = parser.parse_args(argv)
@@ -217,6 +220,9 @@ def main(argv: list[str] | None = None) -> int:
 
     output = Path(args.out or "starweave.svg")
     _write(output, svg, args.open)
+    if args.record:
+        world = World.from_seed(seed, args.palette, args.variant)
+        record_render(seed, args.palette, world.features, svg)
     if not args.quiet:
         print(f"Wrote {output}")
     return 0
@@ -552,7 +558,7 @@ def _run_compare_cmd(argv: list[str]) -> int:
 def _run_serve_cmd(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(
         prog="starweave serve",
-        description="Local studio server (127.0.0.1 only). Explorer + /render.svg + /compare.html.",
+        description="Local studio server (127.0.0.1 only). Explorer + /render.svg + /compare.html + /catalogue.html.",
     )
     parser.add_argument(
         "--port",
@@ -659,6 +665,29 @@ def _run_sector_cmd(argv: list[str]) -> int:
         _write(output, html, False)
         if not args.quiet:
             print(f"Wrote {output}")
+    return 0
+
+
+def _run_catalogue_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave catalogue",
+        description="List recent poster renders (metadata only; SVG bytes are not stored).",
+    )
+    parser.add_argument(
+        "--html",
+        metavar="FILE",
+        help="Write a self-contained HTML catalogue to FILE and print the path.",
+    )
+    parser.add_argument("--limit", type=int, default=24, help="How many rows (default 24, newest first).")
+    args = parser.parse_args(argv)
+    rows = recent(args.limit)
+    if args.html:
+        output = Path(args.html)
+        _write(output, catalogue_html(rows), False)
+        print(output)
+        return 0
+    for row in rows:
+        print(f"{row['id']}\t{row['seed']}\t{row['palette']}\t{row['sha256']}")
     return 0
 
 
@@ -981,6 +1010,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Embed sector ra/dec/distance in SVG metadata (off by default; pinned posters stay byte-stable).",
     )
     parser.add_argument(
+        "--record",
+        action="store_true",
+        help="After a successful poster render, append seed/palette/flags/sha256 to the local catalogue (off by default; SVG bytes are not stored).",
+    )
+    parser.add_argument(
         "--fingerprint",
         action="store_true",
         help="Draw an 8×8 content-hash glyph in the corner (also implied by --stamp).",
@@ -1021,7 +1055,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.epilog = (
         "subcommands: serve [--port 8765] | pack SEED… --out pack.zip | "
         "atlas --seed-list FILE --json atlas.json | sector SEED [--neighbors N] [--html FILE] | "
-        "zine SEED --out FILE | batch | compare | diff | validate | palette-preview"
+        "zine SEED --out FILE | catalogue [--html FILE] | batch | compare | diff | validate | palette-preview"
     )
     return parser
 

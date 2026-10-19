@@ -104,7 +104,14 @@ starweave "catalog entry" --fingerprint --out marked.svg
 # Local studio: real Python SHA-256 SVGs in the browser (127.0.0.1 only).
 starweave serve --port 8765
 # then open http://127.0.0.1:8765/  — preview is GET /render.svg?seed=…
-# also GET /song.wav  /sector.html  /zine.html
+# also GET /song.wav  /sector.html  /zine.html  /catalogue.html
+# `serve` records each /render.svg. The db is ~/.starweave/catalogue.sqlite
+# unless STARWEAVE_DB is set. SVG bytes are not stored.
+
+# Opt-in catalogue row (default renders do not open the db).
+starweave "deep field" --record --out deep.svg
+starweave catalogue
+starweave catalogue --html catalogue.html
 
 # Where the seed sits on the sky, plus nearest catalogue neighbours.
 starweave sector "deep field" --neighbors 8
@@ -174,6 +181,22 @@ bytes of older layers on seeds that do not roll the new flags. Sector
 coordinates are not part of the default SVG: pass `--sector-stamp` to embed
 ra/dec. Old SVGs that lack a sector field still `--reproduce`.
 
+### Catalogue (1.1.0)
+
+`--record` appends one row after a successful poster render: seed, palette,
+the lensing / occultation / volume / spectral flags, and the sha256 of the
+SVG. The database does **not** store SVG bytes. It is
+`~/.starweave/catalogue.sqlite`, or the file named by `STARWEAVE_DB`.
+The flag is off by default, so a normal render never opens that file.
+
+`starweave catalogue` prints recent rows (id, seed, palette, sha256).
+`starweave catalogue --html out.html` writes a self-contained page (no
+network assets) whose rows link to `/render.svg?seed=…&palette=…`. Reprinting
+uses the existing generator; the page does not embed the SVG.
+
+`starweave serve` records every `GET /render.svg` and lists them at
+`GET /catalogue.html`. The server still binds `127.0.0.1` only.
+
 A prebuilt explorer lives at [`web/explorer.html`](web/explorer.html). Inspect a
 seed with:
 
@@ -213,15 +236,17 @@ starweave "orbit coffee" --myth
 | `--myth` | Print the constellation's generated origin myth. |
 | `--reproduce FILE` | Regenerate a poster from an SVG's embedded metadata. |
 | `--sector-stamp` | Embed sector ra/dec/distance in metadata (default off). |
+| `--record` | After a successful poster, store seed, palette, flags, and sha256 (default off; no SVG bytes). |
 | `sector SEED [--neighbors N] [--html FILE]` | Text table of ra, dec, distance, child seed; optional HTML chart. |
 | `zine SEED --out FILE [--palette] [--neighbors N] [--print]` | HTML zine with an inline cover poster. |
-| `serve` routes | `/`, `/render.svg` (`only`, `without`, `wallpaper`, `print`), `/compare.html`, `/song.wav`, `/sector.html`, `/zine.html`. |
+| `catalogue [--html FILE]` | Print recent catalogue rows, or write the HTML page and print the path. |
+| `serve` routes | `/`, `/render.svg` (`only`, `without`, `wallpaper`, `print`), `/compare.html`, `/song.wav`, `/sector.html`, `/zine.html`, `/catalogue.html`. |
 | `--title` / `--no-title` | Override or hide the poster title. |
 | `--list-palettes` / `--list-layers` | Discoverability. |
 | `batch BASE --count N --out DIR` | Seed family `BASE#0`…`BASE#N-1` + index + manifest. |
 | `diff SEED_A SEED_B [--json]` | Compare World knobs / features between two seeds. |
 | `compare SEED_A SEED_B --html FILE` | Two posters + a World-diff table. |
-| `serve [--port 8765]` | Local studio on 127.0.0.1 only (`/`, `/render.svg`, `/compare.html`, `/song.wav`, `/sector.html`, `/zine.html`). |
+| `serve [--port 8765]` | Local studio on 127.0.0.1 only (`/`, `/render.svg`, `/compare.html`, `/song.wav`, `/sector.html`, `/zine.html`, `/catalogue.html`). Records each `/render.svg`. |
 | `pack SEED… --out ZIP` | Zip of SVGs + `manifest.json` (also `--seed-list` / `--pack`). |
 | `atlas --seed-list FILE --json FILE` | Catalogue: name, features, constellation, epigraph. |
 | `palette-preview --out FILE` | SVG swatch strip of every palette. |
@@ -262,7 +287,8 @@ src/starweave/
   palette_preview.py swatch-strip SVG for all palettes
   batch.py           seed-family rendering + manifest.json
   compare.py         two-poster HTML + World-diff table
-  serve.py           localhost studio (explorer + /render.svg)
+  serve.py           localhost studio (explorer + /render.svg + /catalogue.html)
+  catalogue.py       sqlite render catalogue (metadata only; STARWEAVE_DB or ~/.starweave)
   pack.py            zip packs + manifest.json
   atlas.py           seed catalogue (name, features, constellation, epigraph)
   epigraph.py        deterministic 6–10 word captions

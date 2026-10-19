@@ -9,6 +9,7 @@ import threading
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
+from .catalogue import catalogue_html, recent, record_render
 from .compare import render_compare_html
 from .layers import select_layers
 from .options import (
@@ -172,6 +173,20 @@ def zine_html_from_query(qs: dict[str, list[str]]) -> str:
     )
 
 
+def _record_rendered(qs: dict[str, list[str]], svg: str) -> None:
+    """Catalogue one successful ``/render.svg``. Flags are the world's four features."""
+
+    seed = _first(qs, "seed", "starweave") or "starweave"
+    palette, theme = _palette_and_theme(qs, default_palette="aurora")
+    variant = _as_int(_first(qs, "variant"), 0, lo=0, hi=10_000)
+    if theme is not None:
+        palette = get_theme(theme).palette
+    world = World.from_seed(seed, palette, variant)
+    if theme is not None:
+        apply_theme(world, get_theme(theme))
+    record_render(seed, palette, world.features, svg)
+
+
 def compare_from_query(qs: dict[str, list[str]]) -> str:
     seed_a = _first(qs, "a", "") or _first(qs, "seed_a", "starweave")
     seed_b = _first(qs, "b", "") or _first(qs, "seed_b", seed_a)
@@ -199,7 +214,7 @@ def compare_from_query(qs: dict[str, list[str]]) -> str:
 
 
 class StudioHandler(http.server.BaseHTTPRequestHandler):
-    """GET / explorer, /render.svg, /compare.html, /song.wav, /sector.html, /zine.html."""
+    """GET / explorer, /render.svg, /compare.html, /song.wav, /sector.html, /zine.html, /catalogue.html."""
 
     def log_message(self, fmt: str, *args: Any) -> None:
         sys.stderr.write("%s - %s\n" % (self.address_string(), fmt % args))
@@ -214,6 +229,8 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                 return
             if path == "/render.svg":
                 svg = render_from_query(qs)
+                if getattr(self.server, "record", False):
+                    _record_rendered(qs, svg)
                 self._send(200, "image/svg+xml; charset=utf-8", svg)
                 return
             if path == "/compare.html":
@@ -230,6 +247,10 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
                 return
             if path == "/zine.html":
                 html = zine_html_from_query(qs)
+                self._send(200, "text/html; charset=utf-8", html)
+                return
+            if path == "/catalogue.html":
+                html = catalogue_html(recent())
                 self._send(200, "text/html; charset=utf-8", html)
                 return
             if path == "/favicon.ico":
@@ -254,9 +275,13 @@ class StudioHandler(http.server.BaseHTTPRequestHandler):
 
 
 class StudioServer:
-    """Background-thread studio, used by tests and ``starweave serve``."""
+    """Background-thread studio, used by tests and ``starweave serve``.
 
-    def __init__(self, port: int = 0, host: str = STUDIO_HOST) -> None:
+    ``record`` defaults to False so constructing a server does not write the
+    catalogue. ``run_studio`` (the ``serve`` command) passes ``record=True``.
+    """
+
+    def __init__(self, port: int = 0, host: str = STUDIO_HOST, *, record: bool = False) -> None:
         if host != STUDIO_HOST:
             raise ValueError(f"studio binds {STUDIO_HOST} only")
 
@@ -264,7 +289,9 @@ class StudioServer:
             allow_reuse_address = True
             daemon_threads = True
 
+        self.record = bool(record)
         self.httpd = _StudioTCPServer((host, port), StudioHandler)
+        self.httpd.record = self.record
         self.host = host
         self.port = int(self.httpd.server_address[1])
         self._thread: threading.Thread | None = None
@@ -292,10 +319,14 @@ class StudioServer:
             self.httpd.server_close()
 
 
-def run_studio(port: int = DEFAULT_PORT, *, open_browser: bool = False) -> int:
-    """Block on a localhost studio. Returns 0 after shutdown."""
+def run_studio(port: int = DEFAULT_PORT, *, open_browser: bool = False, record: bool = True) -> int:
+    """Block on a localhost studio. Returns 0 after shutdown.
 
-    server = StudioServer(port=port)
+    Recording is on for this command (``record=True``). Each ``GET /render.svg``
+    appends one catalogue row. ``GET /catalogue.html`` lists recent rows.
+    """
+
+    server = StudioServer(port=port, record=record)
     print(f"Serving Starweave studio on {server.url}")
     print("  GET /              explorer (wired to /render.svg)")
     print("  GET /render.svg    real render_poster SVG")
@@ -303,6 +334,7 @@ def run_studio(port: int = DEFAULT_PORT, *, open_browser: bool = False) -> int:
     print("  GET /song.wav      sonify WAV")
     print("  GET /sector.html   sector chart")
     print("  GET /zine.html     zine")
+    print("  GET /catalogue.html  recent catalogue rows")
     if open_browser:
         import webbrowser
 

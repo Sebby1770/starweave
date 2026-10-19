@@ -1,5 +1,5 @@
 {
-  "description": "SHA-256 of the full SVG from render_poster at starweave 0.8.0 (default 1440x900, animate off). 1.0.0 keeps these bytes when lensing/occultation/volume/spectral are off, except the embedded generator string which reads starweave 1.0.0.",
+  "description": "SHA-256 of the full SVG from render_poster at starweave 0.8.0 (default 1440x900, animate off). 1.1.0 keeps these bytes when lensing/occultation/volume/spectral are off, except the embedded generator string which reads starweave 1.1.0.",
   "generator": "starweave 0.8.0",
   "posters": [
     {

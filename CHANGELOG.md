@@ -4,6 +4,40 @@ All notable changes to Starweave are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] — 2026-10-20
+
+A local catalogue of renders. The database stores metadata only — not SVG
+bytes. Still pure stdlib. Pinned posters stay byte-stable aside from the
+generator string.
+
+### Added
+- **Catalogue** — sqlite file at `~/.starweave/catalogue.sqlite`, or whatever
+  path `STARWEAVE_DB` names. Table `skies` holds id, created (ISO-8601 UTC),
+  seed, palette, the lensing / occultation / volume / spectral flags, and the
+  sha256 of the SVG. The SVG itself is not stored.
+- **`record_render` / `recent` / `catalogue_html`** — record one render, list
+  newest first, and write a self-contained HTML page (no network assets).
+  Each row links to `/render.svg?seed=…&palette=…` so the existing generator
+  can reprint it. The page does not embed SVG.
+- **`--record`** — after a successful poster render, append one catalogue row.
+  Off by default, so ordinary CLI renders do not open the database.
+- **`starweave catalogue`** — print recent rows (id, seed, palette, sha256).
+  `starweave catalogue --html out.html` writes `catalogue_html` and prints
+  the path.
+- **Studio** — `starweave serve` records each `GET /render.svg` (`run_studio`
+  passes `record=True`). `StudioServer` itself defaults `record` to false so
+  other callers do not write a database. `GET /catalogue.html` lists recent
+  rows. Still bound to `127.0.0.1` only.
+
+### Stability
+- Default full SVGs change only the generator string (`starweave 1.1.0`).
+  Feature odds are unchanged. With lensing / occultation / volume / spectral
+  forced off, the pinned posters still match the 0.8.0 hashes once that
+  string is normalized back to `starweave 0.8.0`.
+
+### Changed
+- Version **1.1.0**
+
 ## [1.0.0] — 2026-10-19
 
 Sky coordinates, a printable zine, four new feature layers, and studio routes

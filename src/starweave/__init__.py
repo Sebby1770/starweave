@@ -4,8 +4,9 @@ A seed phrase expands into a :class:`~starweave.world.World`, which a stack of
 :mod:`~starweave.layers` paints onto an :class:`~starweave.svg.SvgDoc`.
 """
 
-__version__ = "1.0.0"
+__version__ = "1.1.0"
 
+from .catalogue import catalogue_html, recent, record_render
 from .noise import value_noise
 from .options import RenderOptions, parse_print, parse_wallpaper
 from .render import render_poster
@@ -34,5 +35,8 @@ __all__ = [
     "sector_of",
     "neighbors",
     "render_zine",
+    "record_render",
+    "recent",
+    "catalogue_html",
     "__version__",
 ]
