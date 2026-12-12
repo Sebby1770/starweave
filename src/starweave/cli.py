@@ -43,6 +43,10 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
     # Subcommands live alongside the classic flat CLI.
+    if argv and argv[0] == "studio":
+        from .studio import main as studio_main
+
+        return studio_main(argv[1:])
     if argv and argv[0] == "batch":
         return _run_batch_cmd(argv[1:])
     if argv and argv[0] == "palette-preview":
@@ -1032,7 +1036,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="With --seed-list: write a poster pack zip (SVGs + manifest.json) instead of a directory.",
     )
     parser.epilog = (
-        "subcommands: serve [--port 8765] | pack SEED… --out pack.zip | "
+        "subcommands: studio [--open] | serve [--port 8765] | pack SEED… --out pack.zip | "
         "atlas --seed-list FILE --json atlas.json | sector SEED [--neighbors N] [--html FILE] | "
         "zine SEED --out FILE | catalogue [--html FILE] | batch | compare | diff | validate | verify FILE… | palette-preview"
     )
