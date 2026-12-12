@@ -4,6 +4,34 @@ All notable changes to Starweave are documented here. The format is based on
 [Keep a Changelog](https://keepachangelog.com/), and this project adheres to
 [Semantic Versioning](https://semver.org/).
 
+## [2.0.0] — Unreleased
+
+### Added
+
+- `starweave studio` launches a local editor with a layer stack, undo and redo,
+  saved designs, split comparison, audio playback and SVG, PNG, JSON and WAV export.
+- `--style frontier` adds inclined rings, atmospheric skies, eclipses,
+  procedurally etched mountain ridges, forests and reflected river light.
+- Built-in SVG renders embed versioned recipes. `--recipe`, `--reproduce`
+  and `verify` support editing, replay and byte comparisons.
+- The local JSON API bounds request sizes and caches responses by byte size.
+  Concurrent identical requests share the same render.
+- A static build runs the renderer in a WebAssembly worker. The optional
+  Pages workflow compares offline browser results against native Python.
+- Added wheel and browser tests, a benchmark and an example design.
+
+### Changed
+
+- Recipe metadata changes SVG bytes. Older files can recover recorded settings
+  through `--reproduce`, with defaults for missing fields. Exact verification
+  requires a versioned recipe and matching renderer.
+- Animated SVG identifiers now start with a letter. The Classic attractor uses
+  fixed-order arithmetic to prevent cross-runtime divergence. Some legacy
+  attractor paths can change. The original three raw scene fixtures remain pinned.
+- ZIP members now have stable timestamps and permissions. Batch and pack
+  manifests include full SVG digests. Metadata validation now rejects DTDs,
+  duplicate keys, invalid types and excessive resource use.
+
 ## [1.1.0] — 2026-10-20
 
 A local catalogue of renders. The database stores metadata only — not SVG
