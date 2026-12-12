@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "style": "frontier",
+  "seed": "Vesper Ridge",
+  "palette": "aurora",
+  "width": 1600,
+  "height": 1000,
+  "stars": 900,
+  "planets": 3,
+  "show_title": false
+}

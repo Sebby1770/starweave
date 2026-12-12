@@ -8,7 +8,7 @@ callers don't need to know that.
 
 from __future__ import annotations
 
-from .layers import DEFAULT_LAYERS, Layer
+from .layers import Layer
 from .minify import minify_svg
 from .options import (
     DEFAULT_HEIGHT,
@@ -17,7 +17,8 @@ from .options import (
     DEFAULT_WIDTH,
     RenderOptions,
 )
-from .scene import render_scene
+from .recipe import check_text, recipe_digest, recipe_for, style_layers
+from .scene import build_document
 from .themes import Theme, apply_theme, get_theme
 from .world import World
 
@@ -51,9 +52,10 @@ def render_poster(
     fingerprint: bool = False,
     theme: str | Theme | None = None,
     minify: bool = False,
-    layers: tuple[Layer, ...] = DEFAULT_LAYERS,
+    layers: tuple[Layer, ...] | None = None,
     caption: str | None = None,
     sector_stamp: bool = False,
+    style: str = "classic",
 ) -> str:
     """Return a deterministic SVG poster for ``seed``.
 
@@ -66,12 +68,22 @@ def render_poster(
     ``minify=True`` collapses inter-tag whitespace in the SVG.
     ``caption`` overrides the deterministic epigraph drawn under the title.
     ``sector_stamp=True`` embeds sector ra/dec in metadata (default off).
+    ``style`` selects the default layer stack (classic or frontier).
+    Built-in layers and themes embed a complete, versioned replay recipe.
     """
 
     _validate_positive("width", width)
     _validate_positive("height", height)
     _validate_positive("stars", stars)
     _validate_positive("planets", planets)
+    check_text("seed", seed)
+    if title is not None:
+        check_text("title", title)
+    if caption is not None:
+        check_text("caption", caption)
+    defaults = style_layers(style)
+    if layers is None:
+        layers = defaults
 
     theme_obj: Theme | None = None
     if theme is not None:
@@ -94,7 +106,12 @@ def render_poster(
         caption=caption,
         sector_stamp=sector_stamp,
     )
-    svg = render_scene(world, opts, layers)
+    doc = build_document(world, opts, layers)
+    recipe = recipe_for(world, opts, layers, style, theme_obj, minify)
+    if recipe is not None:
+        doc.metadata["recipe"] = recipe
+        doc.metadata["recipe_sha256"] = recipe_digest(recipe)
+    svg = doc.render()
     if minify:
         return minify_svg(svg)
     return svg

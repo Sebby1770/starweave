@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import zipfile
+from dataclasses import asdict
 from pathlib import Path
 
+from .layers import Layer
 from .options import DEFAULT_HEIGHT, DEFAULT_PLANETS, DEFAULT_STARS, DEFAULT_WIDTH, RenderOptions
 from .render import render_poster
 from .scene import content_hash
+from .themes import get_theme
 from .world import World
 
 
@@ -29,44 +33,38 @@ def pack_member(
     opts: RenderOptions | None = None,
     theme: str | None = None,
     minify: bool = False,
+    style: str = "classic",
+    layers: tuple[Layer, ...] | None = None,
+    variant: int = 0,
 ) -> tuple[str, str, dict[str, object]]:
     """Render one pack member. Returns ``(filename, svg, manifest_row)``."""
 
     ro = opts or RenderOptions()
     svg = render_poster(
-        seed,
-        width=ro.width,
-        height=ro.height,
-        stars=ro.stars,
-        planets=ro.planets,
-        palette=palette,
-        title=ro.title,
-        show_title=ro.show_title,
-        animate=ro.animate,
-        stamp=ro.stamp,
-        fingerprint=ro.fingerprint,
-        theme=theme,
-        minify=minify,
-        caption=ro.caption,
-        sector_stamp=ro.sector_stamp,
+        seed, palette=palette, theme=theme, minify=minify,
+        style=style, layers=layers, variant=variant, **asdict(ro),
     )
-    world = World.from_seed(seed, palette)
     if theme is not None:
-        from .themes import apply_theme, get_theme
-
-        theme_obj = get_theme(theme)
-        apply_theme(world, theme_obj)
-        palette_name = world.palette.name
-    else:
-        palette_name = world.palette.name
+        palette = get_theme(theme).palette
+    world = World.from_seed(seed, palette, variant)
     digest = content_hash(world, ro)
     row: dict[str, object] = {
         "seed": seed,
         "hash": digest,
-        "palette": palette_name,
+        "palette": world.palette.name,
+        "sha256": hashlib.sha256(svg.encode("utf-8")).hexdigest(),
         "size": [ro.width, ro.height],
     }
     return "", svg, row
+
+
+def _write_entry(archive: zipfile.ZipFile, name: str, data: str) -> None:
+    # ZipInfo defaults to the ZIP epoch. Fix permissions and platform too so
+    # repeated packs are identical on a given compression implementation.
+    entry = zipfile.ZipInfo(name)
+    entry.create_system = 3
+    entry.external_attr = 0o100644 << 16
+    archive.writestr(entry, data, compress_type=zipfile.ZIP_DEFLATED)
 
 
 def write_pack(
@@ -83,9 +81,13 @@ def write_pack(
     fingerprint: bool = False,
     caption: str | None = None,
     minify: bool = False,
+    style: str = "classic",
+    layers: tuple[Layer, ...] | None = None,
+    variant: int = 0,
     title: str | None = None,
     show_title: bool = True,
     animate: bool = False,
+    sector_stamp: bool = False,
 ) -> dict[str, object]:
     """Write one SVG per seed plus ``manifest.json`` into ``dest`` (a zip)."""
 
@@ -105,22 +107,25 @@ def write_pack(
         stamp=stamp,
         fingerprint=fingerprint,
         caption=caption,
+        sector_stamp=sector_stamp,
     )
     members: list[dict[str, object]] = []
     with zipfile.ZipFile(dest_path, "w", compression=zipfile.ZIP_DEFLATED) as zf:
         for i, seed in enumerate(seeds):
             _, svg, row = pack_member(
-                seed, palette=palette, opts=opts, theme=theme, minify=minify
+                seed, palette=palette, opts=opts, theme=theme, minify=minify,
+                style=style, layers=layers, variant=variant,
             )
             name = safe_svg_name(seed, i)
             row["path"] = name
-            zf.writestr(name, svg)
+            _write_entry(zf, name, svg)
             members.append(row)
         manifest = {
             "count": len(members),
-            "palette": palette,
+            "style": style,
+            "palette": get_theme(theme).palette if theme is not None else palette,
             "size": [width, height],
             "members": members,
         }
-        zf.writestr("manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
+        _write_entry(zf, "manifest.json", json.dumps(manifest, indent=2, sort_keys=True) + "\n")
     return manifest

@@ -116,6 +116,9 @@ class World:
     myth: str = ""
     reading: dict[str, float] = field(default_factory=dict)
 
+    # Endpoints retained for renderers with their own colour roles.
+    blend: tuple[str, str, float] | None = None
+
     @classmethod
     def from_seed(cls, seed: str, palette_name: str = "aurora", variant: int = 0) -> "World":
         resolved = resolve_palette_name(palette_name, seed)
@@ -176,6 +179,7 @@ class World:
         return cls(
             seed=a.seed,
             palette=blend_palette(a.palette, b.palette, t),
+            blend=(a.palette.name, b.palette.name, t),
             variant=a.variant,
             _root=a._root,
             turbulence=_lerp(a.turbulence, b.turbulence, t),

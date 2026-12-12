@@ -12,7 +12,7 @@ from .catalogue import catalogue_html, recent, record_render
 from .compare import render_compare_html
 from .gallery import cells_for, render_gallery
 from .morph import morph_cells, render_morph, write_morph_frames
-from .layers import DEFAULT_LAYERS, Layer, select_layers
+from .layers import Layer, select_layers
 from .sector import format_sector_table, render_sector_chart
 from .zine import render_zine
 from .options import (
@@ -30,10 +30,11 @@ from .options import (
 from .pack import write_pack
 from .palette import CHOICES, PALETTES
 from .palette_preview import palette_preview_svg
+from .recipe import STYLES, read_recipe, recipe_from_svg, render_recipe, style_layers, verify_svg
 from .render import render_poster
 from .serve import DEFAULT_PORT, run_studio
 from .themes import THEME_CHOICES, THEMES, get_theme
-from .validate import validate_svg_file
+from .validate import read_svg, validate_svg_file
 from .webexport import explorer_html
 from .world import World, diff_worlds, format_diff
 
@@ -48,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
         return _run_palette_preview_cmd(argv[1:])
     if argv and argv[0] == "diff":
         return _run_diff_cmd(argv[1:])
+    if argv and argv[0] == "verify":
+        return _run_verify_cmd(argv[1:])
     if argv and argv[0] == "validate":
         return _run_validate_cmd(argv[1:])
     if argv and argv[0] == "compare":
@@ -68,6 +71,13 @@ def main(argv: list[str] | None = None) -> int:
     parser = _build_parser()
     args = parser.parse_args(argv)
 
+    if args.recipe is not None:
+        allowed = {"recipe", "out", "open", "quiet", "minify"}
+        for name, value in vars(args).items():
+            if name not in allowed and value != parser.get_default(name):
+                parser.error("--recipe only accepts --out, --open, --quiet and --minify")
+        return _run_reproduce(args)
+
     if args.list_palettes:
         for name in sorted(PALETTES):
             print(f"{name:<12} ({PALETTES[name].mood})")
@@ -75,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.list_layers:
-        for layer in DEFAULT_LAYERS:
+        for layer in style_layers(args.style):
             tag = f" [needs '{layer.requires}']" if layer.requires else ""
             print(f"{layer.name}{tag}")
         return 0
@@ -144,7 +154,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     try:
-        layers = _select_layers(args.only, args.without)
+        layers = select_layers(args.only, args.without, layers=style_layers(args.style))
     except ValueError as exc:
         parser.error(str(exc))
 
@@ -185,10 +195,10 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.morph is not None:
-        return _run_morph(args, seed)
+        return _run_morph(args, seed, layers)
 
     if args.gallery is not None or args.gallery_palettes:
-        return _run_gallery(args, seed)
+        return _run_gallery(args, seed, layers)
 
     # If user only requested dump-world (and maybe --out for the dump itself was
     # not set but dump already written), avoid rendering unless they want SVG.
@@ -212,6 +222,7 @@ def main(argv: list[str] | None = None) -> int:
             theme=theme_name,
             minify=bool(getattr(args, "minify", False)),
             layers=layers,
+            style=args.style,
             caption=getattr(args, "caption", None),
             sector_stamp=bool(getattr(args, "sector_stamp", False)),
         )
@@ -311,7 +322,7 @@ def _run_seed_list(args: argparse.Namespace, parser: argparse.ArgumentParser) ->
     out_dir.mkdir(parents=True, exist_ok=True)
 
     try:
-        layers = _select_layers(args.only, args.without)
+        layers = select_layers(args.only, args.without, layers=style_layers(args.style))
     except ValueError as exc:
         parser.error(str(exc))
 
@@ -335,13 +346,14 @@ def _run_seed_list(args: argparse.Namespace, parser: argparse.ArgumentParser) ->
                 theme=theme_name,
                 minify=bool(getattr(args, "minify", False)),
                 layers=layers,
+                style=args.style,
                 caption=getattr(args, "caption", None),
                 sector_stamp=bool(getattr(args, "sector_stamp", False)),
             )
         except ValueError as exc:
             parser.error(str(exc))
         path = out_dir / _safe_filename(seed, i)
-        path.write_text(svg, encoding="utf-8")
+        path.write_text(svg, encoding="utf-8", newline="")
         written.append(path)
         if not args.quiet:
             sys.stderr.write(f"\r  seed-list {i + 1}/{len(seeds)}")
@@ -379,6 +391,7 @@ def _run_batch_cmd(argv: list[str]) -> int:
     parser.add_argument("base", help="Base seed phrase for the family.")
     parser.add_argument("--count", type=_positive_int, default=12, help="Number of family members (default 12).")
     parser.add_argument("--out", required=True, help="Output directory for the family.")
+    parser.add_argument("--style", choices=STYLES, default="classic", help="Visual style for the poster.")
     parser.add_argument("--palette", choices=CHOICES, default="aurora")
     parser.add_argument("--theme", choices=THEME_CHOICES, help="Theme pack (overrides palette + intensity).")
     parser.add_argument("--width", type=_positive_int, default=DEFAULT_WIDTH)
@@ -413,11 +426,6 @@ def _run_batch_cmd(argv: list[str]) -> int:
     _apply_canvas_size(args, parser)
     width, height = args.width, args.height
 
-    palette = args.palette
-    theme_name = args.theme
-    if theme_name:
-        palette = get_theme(theme_name).palette
-
     opts = RenderOptions(
         width=width,
         height=height,
@@ -432,68 +440,19 @@ def _run_batch_cmd(argv: list[str]) -> int:
     )
     out_dir = Path(args.out)
 
-    # Batch currently goes through render_poster per member; when theme/minify
-    # are set, re-render with those knobs after the standard batch, or patch
-    # render_batch usage. Simpler: custom loop when theme or minify is set.
-    if theme_name or args.minify:
-        out_dir.mkdir(parents=True, exist_ok=True)
-        members = []
-        from .batch import BatchMember, family_seed, _batch_index_html, _batch_manifest
-
-        for i in range(args.count):
-            seed = family_seed(args.base, i)
-            safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in seed)
-            path = out_dir / f"{safe}.svg"
-            svg = render_poster(
-                seed,
-                width=opts.width,
-                height=opts.height,
-                stars=opts.stars,
-                planets=opts.planets,
-                palette=palette,
-                title=opts.title,
-                show_title=opts.show_title,
-                animate=opts.animate,
-                stamp=opts.stamp,
-                fingerprint=opts.fingerprint,
-                theme=theme_name,
-                minify=args.minify,
-                caption=opts.caption,
-            )
-            path.write_text(svg, encoding="utf-8")
-            world = World.from_seed(seed, palette)
-            members.append(
-                BatchMember(
-                    seed=seed,
-                    index=i,
-                    path=path,
-                    world_name=world.name,
-                    palette=world.palette.name,
-                )
-            )
-            if not args.quiet:
-                from .batch import _progress
-
-                _progress(i + 1, args.count)
-        if not args.no_index:
-            (out_dir / "index.html").write_text(
-                _batch_index_html(args.base, members), encoding="utf-8"
-            )
-        if not args.no_manifest:
-            (out_dir / "manifest.json").write_text(
-                _batch_manifest(args.base, members, palette=palette), encoding="utf-8"
-            )
-    else:
-        members = render_batch(
-            args.base,
-            args.count,
-            out_dir,
-            palette=palette,
-            opts=opts,
-            progress=not args.quiet,
-            index_html=not args.no_index,
-            manifest=not args.no_manifest,
-        )
+    members = render_batch(
+        args.base,
+        args.count,
+        out_dir,
+        palette=args.palette,
+        opts=opts,
+        style=args.style,
+        theme=args.theme,
+        minify=args.minify,
+        progress=not args.quiet,
+        index_html=not args.no_index,
+        manifest=not args.no_manifest,
+    )
     # Final summary always prints (quiet only hides the progress bar).
     print(f"Wrote {len(members)} posters to {out_dir}/")
     if not args.no_index:
@@ -511,6 +470,7 @@ def _run_compare_cmd(argv: list[str]) -> int:
     parser.add_argument("seed_a", help="First seed phrase.")
     parser.add_argument("seed_b", help="Second seed phrase.")
     parser.add_argument("--html", required=True, help="Output HTML path.")
+    parser.add_argument("--style", choices=STYLES, default="classic", help="Visual style for the poster.")
     parser.add_argument("--palette", choices=CHOICES, default="aurora")
     parser.add_argument("--theme", choices=THEME_CHOICES, help="Theme pack (overrides palette).")
     parser.add_argument("--width", type=_positive_int, default=720)
@@ -541,6 +501,7 @@ def _run_compare_cmd(argv: list[str]) -> int:
             height=args.height,
             stars=args.stars,
             planets=args.planets,
+            style=args.style,
             variant_a=args.variant_a,
             variant_b=args.variant_b,
             theme=args.theme,
@@ -573,6 +534,7 @@ def _run_serve_cmd(argv: list[str]) -> int:
 
 def _pack_kwargs(args: argparse.Namespace) -> dict:
     return {
+        "style": args.style,
         "palette": args.palette,
         "width": args.width,
         "height": args.height,
@@ -596,7 +558,14 @@ def _run_pack_from_namespace(args: argparse.Namespace, parser: argparse.Argument
         parser.error(str(exc))
     _apply_canvas_size(args, parser)
     dest = Path(args.pack)
-    write_pack(seeds, dest, **_pack_kwargs(args))
+    try:
+        layers = select_layers(args.only, args.without, layers=style_layers(args.style))
+        write_pack(
+            seeds, dest, **_pack_kwargs(args), layers=layers,
+            sector_stamp=args.sector_stamp, variant=args.variant,
+        )
+    except ValueError as exc:
+        parser.error(str(exc))
     if not args.quiet:
         print(f"Wrote {dest} ({len(seeds)} posters)")
     return 0
@@ -611,6 +580,7 @@ def _run_pack_cmd(argv: list[str]) -> int:
     parser.add_argument("--seed-list", metavar="FILE", help="Read seeds, one per line.")
     parser.add_argument("--out", dest="out", help="Output zip path.")
     parser.add_argument("--pack", dest="pack", help="Alias of --out (output zip path).")
+    parser.add_argument("--style", choices=STYLES, default="classic", help="Visual style for the poster.")
     parser.add_argument("--palette", choices=CHOICES, default="aurora")
     parser.add_argument("--theme", choices=THEME_CHOICES)
     parser.add_argument("--width", type=_positive_int, default=DEFAULT_WIDTH)
@@ -808,7 +778,7 @@ def _run_palette_preview_cmd(argv: list[str]) -> int:
     return 0
 
 
-def _run_gallery(args: argparse.Namespace, seed: str) -> int:
+def _run_gallery(args: argparse.Namespace, seed: str, layers: tuple[Layer, ...]) -> int:
     mode = "palettes" if args.gallery_palettes else "variants"
     count = args.gallery if args.gallery is not None else 6
     # Gallery cells default to a compact size unless the user overrode it.
@@ -830,6 +800,7 @@ def _run_gallery(args: argparse.Namespace, seed: str) -> int:
     try:
         cells = cells_for(
             seed,
+            layers=layers,
             mode=mode,
             count=count,
             opts=opts,
@@ -848,43 +819,50 @@ def _run_gallery(args: argparse.Namespace, seed: str) -> int:
 
 
 def _run_reproduce(args: argparse.Namespace) -> int:
-    """Regenerate a poster byte-for-byte from the metadata embedded in an SVG."""
-
-    import xml.dom.minidom as minidom
-
+    """Replay built-in render recipes and recover older posters where possible."""
+    from_json = args.recipe is not None
+    output = Path(args.out or ("starweave.svg" if from_json else "reproduced.svg"))
     try:
-        doc = minidom.parse(args.reproduce)
-    except Exception as exc:  # noqa: BLE001 - report any parse failure cleanly
-        print(f"starweave: could not read {args.reproduce}: {exc}", file=sys.stderr)
+        recipe = read_recipe(args.recipe) if from_json else recipe_from_svg(read_svg(args.reproduce))
+        if args.minify:
+            recipe["minify"] = True
+        svg = render_recipe(recipe)
+        _write(output, svg, args.open)
+    except (ValueError, OSError) as exc:
+        print(f"starweave: {args.recipe or args.reproduce}: {exc}", file=sys.stderr)
         return 2
-    nodes = doc.getElementsByTagName("starweave")
-    if not nodes:
-        print(f"starweave: no reproducibility metadata in {args.reproduce}", file=sys.stderr)
-        return 2
-    params = json.loads(nodes[0].getAttribute("data-params"))
-    world = params["world"]
-    width, height = params["size"]
-    svg = render_poster(
-        world["seed"],
-        width=width,
-        height=height,
-        stars=params["stars"],
-        planets=params["planets"],
-        palette=world["palette"],
-        variant=world["variant"],
-        animate=params.get("animated", False),
-        minify=bool(getattr(args, "minify", False)),
-        caption=params.get("caption"),
-        sector_stamp=isinstance(params.get("sector"), dict),
-    )
-    output = Path(args.out or "reproduced.svg")
-    _write(output, svg, args.open)
     if not args.quiet:
-        print(f"Reproduced {world['seed']!r} -> {output}")
+        operation = "Rendered" if from_json else "Reproduced"
+        print(f"{operation} {recipe['seed']!r} -> {output}")
     return 0
 
 
-def _run_morph(args: argparse.Namespace, seed: str) -> int:
+def _run_verify_cmd(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(
+        prog="starweave verify",
+        description="Replay each SVG recipe and check every byte against the file.",
+    )
+    parser.add_argument("files", nargs="+", help="SVG file(s) to verify.")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--quiet", action="store_true", help="Only set exit status.")
+    output.add_argument("--json", action="store_true", help="Print a JSON report.")
+    args = parser.parse_args(argv)
+    results = []
+    for path in args.files:
+        error = None
+        try:
+            verify_svg(read_svg(path))
+        except (ValueError, OSError) as exc:
+            error = str(exc)
+        results.append({"path": path, "ok": error is None, "error": error})
+        if not args.quiet and not args.json:
+            print(f"{path}: " + (f"FAIL: {error}" if error else "verified"))
+    if args.json:
+        print(json.dumps(results, indent=2))
+    return int(any(not row["ok"] for row in results))
+
+
+def _run_morph(args: argparse.Namespace, seed: str, layers: tuple[Layer, ...]) -> int:
     width = args.width if args.width != DEFAULT_WIDTH else 480
     height = args.height if args.height != DEFAULT_HEIGHT else 300
     opts = RenderOptions(
@@ -912,6 +890,7 @@ def _run_morph(args: argparse.Namespace, seed: str) -> int:
                 frames=args.frames,
                 palette=args.palette,
                 opts=opts,
+                layers=layers,
                 out_dir=Path(out_dir),
                 minify=minify,
             )
@@ -925,7 +904,9 @@ def _run_morph(args: argparse.Namespace, seed: str) -> int:
             return 0
 
     try:
-        cells = morph_cells(seed, args.morph, frames=args.frames, palette=args.palette, opts=opts)
+        cells = morph_cells(
+            seed, args.morph, frames=args.frames, palette=args.palette, opts=opts, layers=layers
+        )
     except ValueError as exc:
         print(f"starweave: {exc}", file=sys.stderr)
         return 2
@@ -945,13 +926,9 @@ def _run_morph(args: argparse.Namespace, seed: str) -> int:
 def _write(output: Path, text: str, open_after: bool) -> None:
     if str(output.parent) not in ("", "."):
         output.parent.mkdir(parents=True, exist_ok=True)
-    output.write_text(text, encoding="utf-8")
+    output.write_text(text, encoding="utf-8", newline="")
     if open_after:
         webbrowser.open(output.resolve().as_uri())
-
-
-def _select_layers(only: str | None, without: str | None) -> tuple[Layer, ...]:
-    return select_layers(only, without)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -995,6 +972,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--stars", type=_positive_int, default=DEFAULT_STARS, help="Number of stars.")
     parser.add_argument("--planets", type=_positive_int, default=DEFAULT_PLANETS, help="Number of planets.")
+    parser.add_argument("--style", choices=STYLES, default="classic", help="Visual style for the poster.")
     parser.add_argument("--palette", choices=CHOICES, default="aurora", help="Color palette ('auto' picks from the seed; 'colorblind'/'okabe-ito' is colourblind-safe).")
     parser.add_argument(
         "--theme",
@@ -1041,6 +1019,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--describe", action="store_true", help="Print the seed's world as JSON and exit.")
     parser.add_argument("--dump-world", metavar="FILE", help="Write the seed's world as JSON to FILE (no render unless --out is also set).")
     parser.add_argument("--myth", action="store_true", help="Print the constellation's generated origin myth.")
+    parser.add_argument("--recipe", metavar="FILE", help="Render a JSON recipe. Only seed is required.")
     parser.add_argument("--reproduce", metavar="FILE", help="Regenerate a poster from the metadata embedded in an SVG.")
     parser.add_argument("--open", action="store_true", help="Open the result after writing it.")
     parser.add_argument("--quiet", action="store_true", help="Suppress status lines (progress still uses --quiet for galleries/batch).")
@@ -1055,7 +1034,7 @@ def _build_parser() -> argparse.ArgumentParser:
     parser.epilog = (
         "subcommands: serve [--port 8765] | pack SEED… --out pack.zip | "
         "atlas --seed-list FILE --json atlas.json | sector SEED [--neighbors N] [--html FILE] | "
-        "zine SEED --out FILE | catalogue [--html FILE] | batch | compare | diff | validate | palette-preview"
+        "zine SEED --out FILE | catalogue [--html FILE] | batch | compare | diff | validate | verify FILE… | palette-preview"
     )
     return parser
 

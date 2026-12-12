@@ -13,7 +13,9 @@ from .world import World
 
 def _uid(world: World, opts: RenderOptions) -> str:
     material = f"{world.seed}|{opts.width}|{opts.height}|{world.palette.name}|{world.variant}"
-    return hashlib.sha1(material.encode()).hexdigest()[:10]
+    # Animated layers also use the prefix in CSS selectors and keyframe names.
+    prefix = "sw-" if opts.animate else ""
+    return prefix + hashlib.sha1(material.encode()).hexdigest()[:10]
 
 
 def hash_material(world: World, opts: RenderOptions) -> str:

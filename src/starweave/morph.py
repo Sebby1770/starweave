@@ -16,6 +16,7 @@ from pathlib import Path
 
 from .gallery import Cell, render_gallery
 from .minify import minify_svg
+from .layers import DEFAULT_LAYERS, Layer
 from .options import RenderOptions
 from .scene import render_scene
 from .world import World
@@ -58,12 +59,13 @@ def morph_cells(
     frames: int,
     palette: str,
     opts: RenderOptions,
+    layers: tuple[Layer, ...] = DEFAULT_LAYERS,
 ) -> list[Cell]:
     """Render ``frames`` posters along the path from ``seed_a`` to ``seed_b``."""
 
     cells: list[Cell] = []
     for t, world in morph_worlds(seed_a, seed_b, frames=frames, palette=palette):
-        svg = _strip_xml_decl(render_scene(world, opts))
+        svg = _strip_xml_decl(render_scene(world, opts, layers))
         cells.append(Cell(svg=svg, title=f"t = {t:.2f}", subtitle=_corner(t, seed_a, seed_b)))
     return cells
 
@@ -77,6 +79,7 @@ def write_morph_frames(
     opts: RenderOptions,
     out_dir: Path,
     minify: bool = False,
+    layers: tuple[Layer, ...] = DEFAULT_LAYERS,
 ) -> list[Path]:
     """Write ``frame_00.svg`` … ``frame_{N-1:02d}.svg`` into ``out_dir``.
 
@@ -89,7 +92,7 @@ def write_morph_frames(
     for i, (_t, world) in enumerate(
         morph_worlds(seed_a, seed_b, frames=frames, palette=palette)
     ):
-        svg = render_scene(world, opts)
+        svg = render_scene(world, opts, layers)
         if minify:
             svg = minify_svg(svg)
         path = out_dir / f"frame_{i:0{digits}d}.svg"

@@ -537,6 +537,33 @@ class Pulsar(Layer):
 # --------------------------------------------------------------------------- #
 # Strange attractor — order out of chaos
 # --------------------------------------------------------------------------- #
+_SIN_COEFFICIENTS = tuple((-1) ** (n // 2) / math.factorial(n) for n in range(19, 0, -2))
+_HALF_PI = math.pi / 2
+
+
+def _attractor_sin(angle: float) -> float:
+    """Stable sine for the bounded De Jong coordinates.
+
+    Platform sin/cos implementations can disagree by one bit, which changes
+    the entire chaotic orbit. Inputs are in [-5, 5] plus an optional pi/2
+    phase shift. Fold once to [-pi/2, pi/2] and evaluate the same degree-19
+    Taylor polynomial in the same order on native Python and WebAssembly.
+    """
+    if angle > 3 * _HALF_PI:
+        angle -= math.tau
+    elif angle < -3 * _HALF_PI:
+        angle += math.tau
+    elif angle > _HALF_PI:
+        angle = math.pi - angle
+    elif angle < -_HALF_PI:
+        angle = -math.pi - angle
+    square = angle * angle
+    value = 0.0
+    for coefficient in _SIN_COEFFICIENTS:
+        value = value * square + coefficient
+    return value * angle
+
+
 class Attractor(Layer):
     """A De Jong strange attractor: iterate a chaotic map thousands of times and
     plot where it lands. The four parameters come from the seed, so each phrase
@@ -563,8 +590,8 @@ class Attractor(Layer):
         x = y = 0.0
         segs = []
         for _ in range(points):
-            nx = math.sin(a * y) - math.cos(b * x)
-            ny = math.sin(c * x) - math.cos(d * y)
+            nx = _attractor_sin(a * y) - _attractor_sin(b * x + _HALF_PI)
+            ny = _attractor_sin(c * x) - _attractor_sin(d * y + _HALF_PI)
             x, y = nx, ny
             # "M X Y h.01" with a round linecap draws a single faint dot — far
             # more compact than thousands of <circle> elements.
@@ -875,7 +902,7 @@ class Constellation(Layer):
 
     def build(self, world: World, doc: SvgDoc, opts: RenderOptions) -> None:
         rng, ordered, extra, catalog = _constellation_layout(world, opts)
-        w, h = opts.width, opts.height
+        w = opts.width
         color = rng.choice(world.palette.accent)
         star_fill = rng.choice(world.palette.stars)
         gid = doc.ref("constellation")
@@ -1309,7 +1336,7 @@ class Lensing(Layer):
                 f'fill="{fill}" opacity="{opacity:.2f}" />'
             )
         doc.add(
-            f'<g class="lensing" style="mix-blend-mode: screen">\n'
+            '<g class="lensing" style="mix-blend-mode: screen">\n'
             + "\n".join(dots)
             + "\n</g>"
         )
@@ -1637,7 +1664,12 @@ DEFAULT_LAYERS: tuple[Layer, ...] = (
 LAYERS_BY_NAME: dict[str, Layer] = {layer.name: layer for layer in DEFAULT_LAYERS}
 
 
-def select_layers(only: str | None = None, without: str | None = None) -> tuple[Layer, ...]:
+def select_layers(
+    only: str | None = None,
+    without: str | None = None,
+    *,
+    layers: tuple[Layer, ...] = DEFAULT_LAYERS,
+) -> tuple[Layer, ...]:
     """Keep ``only`` names (or every layer) and then drop ``without`` names."""
 
     def parse(spec: str | None) -> list[str]:
@@ -1647,11 +1679,12 @@ def select_layers(only: str | None = None, without: str | None = None) -> tuple[
 
     only_names = parse(only)
     without_names = parse(without)
-    unknown = (set(only_names) | set(without_names)) - set(LAYERS_BY_NAME)
+    available = [layer.name for layer in layers]
+    unknown = (set(only_names) | set(without_names)) - set(available)
     if unknown:
-        valid = ", ".join(LAYERS_BY_NAME)
+        valid = ", ".join(available)
         raise ValueError(f"unknown layer(s): {', '.join(sorted(unknown))}. Valid: {valid}")
 
-    chosen = set(only_names) if only_names else set(LAYERS_BY_NAME)
+    chosen = set(only_names) if only_names else set(available)
     chosen -= set(without_names)
-    return tuple(layer for layer in DEFAULT_LAYERS if layer.name in chosen)
+    return tuple(layer for layer in layers if layer.name in chosen)

@@ -4,11 +4,12 @@ A seed phrase expands into a :class:`~starweave.world.World`, which a stack of
 :mod:`~starweave.layers` paints onto an :class:`~starweave.svg.SvgDoc`.
 """
 
-__version__ = "1.1.0"
+__version__ = "2.0.0"
 
 from .catalogue import catalogue_html, recent, record_render
 from .noise import value_noise
 from .options import RenderOptions, parse_print, parse_wallpaper
+from .recipe import normalize_recipe, recipe_from_svg, render_recipe, style_layers, verify_svg
 from .render import render_poster
 from .scene import build_document, content_hash, fingerprint_hex, render_scene
 from .sector import neighbors, sector_of
@@ -18,6 +19,11 @@ from .zine import render_zine
 
 __all__ = [
     "render_poster",
+    "recipe_from_svg",
+    "render_recipe",
+    "verify_svg",
+    "normalize_recipe",
+    "style_layers",
     "render_scene",
     "build_document",
     "content_hash",

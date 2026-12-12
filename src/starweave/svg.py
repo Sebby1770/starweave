@@ -34,6 +34,7 @@ class SvgDoc:
         self.body: list[str] = []
         self._keyframes: dict[str, str] = {}
         self._rules: list[str] = []
+        self._has_smil = False
         self.metadata: dict[str, object] = {}
         #: Scratch space for one layer to hand data to a later layer
         #: (e.g. the starfield shares its points with the constellation layer).
@@ -51,6 +52,7 @@ class SvgDoc:
         self.defs.append(markup)
 
     def add(self, markup: str) -> None:
+        self._has_smil |= "<animate" in markup
         self.body.append(markup)
 
     def add_keyframes(self, name: str, body: str) -> None:
@@ -63,10 +65,10 @@ class SvgDoc:
 
     @property
     def animated(self) -> bool:
-        return bool(self._keyframes or self._rules)
+        return self._has_smil or bool(self._keyframes or self._rules)
 
     def _style_block(self) -> str:
-        if not self.animated:
+        if not (self._keyframes or self._rules):
             return ""
         parts: list[str] = []
         for name, body in self._keyframes.items():

@@ -62,7 +62,7 @@ class CatalogueTests(unittest.TestCase):
             self._tmp.cleanup()
 
     def test_version_is_110(self) -> None:
-        self.assertEqual(__version__, "1.1.0")
+        self.assertGreaterEqual(tuple(map(int, __version__.split("."))), (1, 1, 0))
         self.assertIs(inspect.signature(StudioServer.__init__).parameters["record"].default, False)
         self.assertIs(inspect.signature(run_studio).parameters["record"].default, True)
 

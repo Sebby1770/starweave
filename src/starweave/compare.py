@@ -6,6 +6,7 @@ from html import escape
 
 from .options import DEFAULT_PLANETS
 from .render import render_poster
+from .themes import apply_theme, get_theme
 from .world import World, diff_worlds
 
 
@@ -50,6 +51,7 @@ def render_compare_html(
     theme: str | None = None,
     caption: str | None = None,
     animate: bool = False,
+    style: str = "classic",
 ) -> str:
     """Two posters plus a :func:`~starweave.world.diff_worlds` table."""
 
@@ -64,6 +66,7 @@ def render_compare_html(
         theme=theme,
         caption=caption,
         animate=animate,
+        style=style,
     )
     svg_b = render_poster(
         seed_b,
@@ -76,13 +79,14 @@ def render_compare_html(
         theme=theme,
         caption=caption,
         animate=animate,
+        style=style,
     )
+    theme_obj = get_theme(theme) if theme is not None else None
+    if theme_obj is not None:
+        palette = theme_obj.palette
     world_a = World.from_seed(seed_a, palette, variant_a)
     world_b = World.from_seed(seed_b, palette, variant_b)
-    if theme is not None:
-        from .themes import apply_theme, get_theme
-
-        theme_obj = get_theme(theme)
+    if theme_obj is not None:
         apply_theme(world_a, theme_obj)
         apply_theme(world_b, theme_obj)
     diff = diff_worlds(world_a, world_b)

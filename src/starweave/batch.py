@@ -6,14 +6,16 @@ reproducible from the base string and count alone.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import sys
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from html import escape
 from pathlib import Path
 
 from .options import RenderOptions
 from .render import render_poster
+from .themes import get_theme
 from .world import World
 
 
@@ -24,6 +26,7 @@ class BatchMember:
     path: Path
     world_name: str
     palette: str = ""
+    sha256: str = ""
 
 
 def family_seed(base: str, index: int) -> str:
@@ -40,6 +43,9 @@ def render_batch(
     progress: bool = True,
     index_html: bool = True,
     manifest: bool = True,
+    theme: str | None = None,
+    minify: bool = False,
+    style: str = "classic",
 ) -> list[BatchMember]:
     """Write ``count`` SVG variants of ``base`` into ``out_dir``.
 
@@ -50,7 +56,9 @@ def render_batch(
     if count <= 0:
         raise ValueError("count must be greater than zero")
     out_dir.mkdir(parents=True, exist_ok=True)
-    ro = opts or RenderOptions()
+    options = asdict(opts or RenderOptions())
+    if theme is not None:
+        palette = get_theme(theme).palette
     members: list[BatchMember] = []
 
     for i in range(count):
@@ -59,21 +67,10 @@ def render_batch(
         safe = "".join(c if c.isalnum() or c in "-_" else "_" for c in seed)
         path = out_dir / f"{safe}.svg"
         svg = render_poster(
-            seed,
-            width=ro.width,
-            height=ro.height,
-            stars=ro.stars,
-            planets=ro.planets,
-            palette=palette,
-            title=ro.title,
-            show_title=ro.show_title,
-            animate=ro.animate,
-            stamp=ro.stamp,
-            fingerprint=ro.fingerprint,
-            caption=ro.caption,
-            sector_stamp=ro.sector_stamp,
+            seed, palette=palette, style=style, theme=theme, minify=minify, **options
         )
-        path.write_text(svg, encoding="utf-8")
+        content = svg.encode("utf-8")
+        path.write_bytes(content)
         world = World.from_seed(seed, palette)
         members.append(
             BatchMember(
@@ -82,6 +79,7 @@ def render_batch(
                 path=path,
                 world_name=world.name,
                 palette=world.palette.name,
+                sha256=hashlib.sha256(content).hexdigest(),
             )
         )
         if progress:
@@ -93,7 +91,7 @@ def render_batch(
         )
     if manifest:
         (out_dir / "manifest.json").write_text(
-            _batch_manifest(base, members, palette=palette), encoding="utf-8"
+            _batch_manifest(base, members, palette=palette, style=style), encoding="utf-8"
         )
     return members
 
@@ -107,9 +105,10 @@ def _progress(done: int, total: int) -> None:
     sys.stderr.flush()
 
 
-def _batch_manifest(base: str, members: list[BatchMember], *, palette: str) -> str:
+def _batch_manifest(base: str, members: list[BatchMember], *, palette: str, style: str) -> str:
     payload = {
         "base": base,
+        "style": style,
         "count": len(members),
         "palette": palette,
         "members": [
@@ -119,6 +118,7 @@ def _batch_manifest(base: str, members: list[BatchMember], *, palette: str) -> s
                 "path": m.path.name,
                 "palette": m.palette,
                 "world_name": m.world_name,
+                "sha256": m.sha256,
             }
             for m in members
         ],
