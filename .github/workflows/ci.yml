@@ -5,32 +5,62 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.10", "3.11", "3.12", "3.13"]
+        python-version: ["3.10", "3.11", "3.12", "3.13", "3.14"]
     steps:
-      - uses: actions/checkout@v4
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
       - name: Install package
-        run: python -m pip install -e .
+        run: python -m pip install .
       - name: Run tests
         run: python -m unittest discover -s tests -v
-      - name: Smoke-test the CLI (static, animated, gallery)
+      - name: Check CLI renders, recipe replay and gallery
         run: |
-          python -m starweave "ci smoke" --out /tmp/poster.svg
-          python -m starweave "ci smoke" --animate --out /tmp/anim.svg
-          python -m starweave "ci smoke" --gallery 4 --out /tmp/gallery.html
-          python -m starweave "ci smoke" --describe
-          python - <<'PY'
-          import xml.dom.minidom as m
-          for f in ("/tmp/poster.svg", "/tmp/anim.svg"):
-              m.parse(f)  # fail the build if the SVG is malformed
-          print("svg well-formed")
-          PY
+          starweave "ci smoke" --out /tmp/poster.svg
+          starweave "ci smoke" --animate --out /tmp/anim.svg
+          starweave "ci smoke" --gallery 4 --out /tmp/gallery.html
+          starweave "ci smoke" --describe
+          starweave --recipe examples/vesper-ridge.json --out /tmp/frontier.svg
+          starweave verify /tmp/poster.svg /tmp/anim.svg /tmp/frontier.svg
+          starweave --reproduce /tmp/frontier.svg --out /tmp/copy.svg
+          cmp /tmp/frontier.svg /tmp/copy.svg
+
+  studio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: tests/browser/package-lock.json
+      - name: Install the wheel in a clean environment
+        run: |
+          python -m pip wheel --no-deps . --wheel-dir dist
+          python -m pip install --no-index dist/*.whl
+          python -m pip check
+      - name: Check the packaged editor, downloads and CLI replay
+        working-directory: tests/browser
+        env:
+          VERIFY_PYTHON: python
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+          starweave studio &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 8 --retry-connrefused --fail --silent http://127.0.0.1:8741/api/catalog > /dev/null
+          npm test

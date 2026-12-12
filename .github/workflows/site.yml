@@ -1,0 +1,67 @@
+name: Build Studio for GitHub Pages
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the build to this repository's GitHub Pages site
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Exercise the Studio API and cache
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -p 'test_studio*.py'
+          python -m unittest discover -s tests -p 'test_render_cache.py'
+      - name: Package the UI, Python sources and checked WebAssembly runtime
+        run: python scripts/build_site.py
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+      - name: Check offline editing and compare browser output with Python
+        env:
+          STUDIO_URL: http://127.0.0.1:8000/site/
+          STUDIO_STATIC: "1"
+          VERIFY_PYTHON: python
+          PYTHONPATH: ${{ github.workspace }}/src
+        run: |
+          python -m http.server 8000 --bind 127.0.0.1 --directory dist &
+          server=$!
+          trap 'kill "$server"' EXIT
+          cd tests/browser
+          npm ci
+          npx playwright install --with-deps chromium
+          npm test
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site
+
+  deploy:
+    if: inputs.publish
+    needs: build
+    runs-on: ubuntu-latest
+    concurrency: github-pages
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
