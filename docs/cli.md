@@ -5,12 +5,14 @@ Run `starweave --help` or `starweave COMMAND --help` to see the current options.
 
 ```bash
 starweave studio --open
+starweave film examples/afterglow.json --check
+starweave film examples/afterglow.json --out afterglow.html
 starweave --recipe examples/vesper-ridge.json --out local.svg
 starweave verify local.svg
 starweave "Solstice" --style frontier --palette gilded --no-title --out eclipse.svg
 ```
 
-Use `--style frontier` on individual renders, seed lists, packs, batches,
+Use `--style frontier`, `--style tidal` or `--style metropolis` on individual renders, seed lists, packs, batches,
 comparisons, galleries and morphs. The CLI defaults to Classic. Style names
 have different layer lists. Run `starweave --style frontier --list-layers`
 and `starweave --list-layers` to inspect them. Selecting a conditional
@@ -21,7 +23,8 @@ layer leaves the decision about whether to paint it with the seed.
 | Flag / command | Meaning |
 | --- | --- |
 | `studio [--open] [--port PORT]` | Open the editor on loopback. Default port 8741. |
-| `--style frontier` | Select the landscape renderer. The CLI default is `classic`. |
+| `film PROJECT [--out film.html] [--check]` | Make an offline HTML player from a [Cinema project](api.md#cinema-projects). Use `--check` for validation only. |
+| `--style NAME` | Select `classic` (default), `frontier`, `tidal` or `metropolis`. |
 | `--recipe FILE` | Render a JSON recipe. |
 | `verify FILE… [--json]` | Replay SVGs and compare the complete files. |
 | `validate FILE…` | Check XML and basic Starweave metadata. |

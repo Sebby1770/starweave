@@ -22,9 +22,11 @@ CPython 3.13.5, Starweave 2.0.0. Each case used the seed `Vesper Ridge`, the
 
 | Workload | SVG bytes | Miss median | Miss p95 | Hit median¹ | Hit p95¹ |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| Classic, 900 stars | 85,108 | 2.279 ms | 4.667 ms | 151 ns | 310 ns |
-| Frontier, 900 stars | 221,748 | 6.740 ms | 9.944 ms | 147 ns | 382 ns |
-| Frontier, 5,000 stars, animated | 527,835 | 12.395 ms | 23.863 ms | 151 ns | 213 ns |
+| Classic, 900 stars | 85,108 | 1.863 ms | 1.986 ms | 147 ns | 158 ns |
+| Frontier, 900 stars | 221,748 | 4.977 ms | 5.175 ms | 141 ns | 151 ns |
+| Tidal, 900 stars | 265,525 | 7.687 ms | 10.420 ms | 143 ns | 170 ns |
+| Metropolis, 900 stars | 114,606 | 3.075 ms | 3.306 ms | 141 ns | 158 ns |
+| Frontier, 5,000 stars, animated | 527,835 | 10.398 ms | 10.586 ms | 141 ns | 148 ns |
 
 ¹ Hit statistics summarize 30 **batch averages** of 1,000 sequential lookups
 each. Per-call tail latency cannot be inferred from these values.

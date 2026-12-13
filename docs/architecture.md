@@ -12,13 +12,18 @@ flowchart LR
   UI -->|static site| Worker[Web Worker + Pyodide]
   HTTP --> API[StudioAPI]
   Worker --> API
-  API --> Cache[Response cache]
-  Cache -->|miss| Recipe[Validated recipe]
+  API -->|normalized inputs| Cache[Response cache]
+  Cache -->|miss| Recipe[Render recipe]
   CLI[CLI or library] --> Recipe
   Recipe --> World[Seeded world]
   World --> Layers[Ordered layers]
   Layers --> SVG[SVG + recipe]
   SVG -->|replay| Recipe
+  Film[Cinema project] -->|shot| Recipe
+  Layers --> Planes[SVG depth planes]
+  Planes --> Timeline[Canvas timeline]
+  Timeline --> Player[Studio or portable HTML]
+  Timeline --> WebM[WebM encoder]
   World --> Audio[WAV synthesizer]
 ```
 
@@ -60,7 +65,7 @@ import checks the regenerated file against the supplied text and displays
 only the fresh result. Hand-authored Python layers have no portable
 serialization contract.
 
-## From inclined orbits to mountain passes
+## Drawing planets, landscapes and cities
 
 [Frontier](../src/starweave/frontier.py) uses a sky 1,000 units tall and a
 planet with local radius 100. A projected circular ring of radius `r` has
@@ -76,9 +81,56 @@ each pass. Local slopes select highlights on the rock faces, then clipped
 paths keep the highlights below the ridge. The river widens toward the
 viewer and reuses the sky palette for its reflections.
 
+[Tidal](../src/starweave/tidal.py) draws the aurora as translucent rays
+along a folded curve. Rays overlap where the curve doubles back, making
+the folds brighter. The sky, moon and sea each sample `tidal.orbit` to
+align the moonlight on the water. Reflections widen toward the viewer.
+
+[Metropolis](../src/starweave/metropolis.py) uses one seeded vanishing
+point for the banded sun, railway bridge and harbour. The moon and tower
+layers sample the same landmark positions so the moons can avoid the
+tallest spires before those spires have been drawn.
+
 The engine emits paths, gradients, masks, noise filters and reusable symbols.
 Each SVG is self-contained. The underlying vector geometry scales with the
 canvas. A viewer can rasterize filter effects differently.
+
+## Cinema timeline
+
+The [film compiler](../src/starweave/film.py) validates the entire
+[project](api.md#cinema-projects) before drawing. It recomposes each recipe
+at the film dimensions and disables SVG animation. The portable HTML player
+embeds one copy of each distinct drawing, so a push and a pull over the same
+scene share their artwork.
+
+1. **Draw once.** The [scene builder](../src/starweave/scene.py) records
+   which SVG elements each layer contributed. Slicing that document into
+   planes preserves shared gradient IDs and layer dependencies. Classic
+   keeps its sky together so screen blends work.
+2. **Preserve paint order.** Adjacent layers at equal depth share a plane.
+   If a custom order creates more than six planes, the compiler merges
+   neighbouring planes with the smallest depth difference until six remain.
+   The browser rasterizes the planes once. A camera move scales nearby
+   scenery more than the sky and leaves negative-depth overlays fixed.
+3. **Sample by time.** The [timeline](../src/starweave/static/timeline.js)
+   computes camera position and particles directly from the playhead.
+   A dissolve starts the next camera 0.9 seconds early and blends the
+   two complete scenes. This avoids counting the background twice at
+   translucent edges. A fade darkens the last 0.52 seconds of a shot
+   and brings up the next shot over the same interval.
+
+The Tidal sea groups wave facets by distance from the horizon. The player
+projects each group along a small ellipse and adjusts the brightness of
+reflected light. Metropolis marks each vehicle with its velocity and bounds.
+The player extracts compact sprites so a moving train follows its bridge.
+Both animations sample time directly and can run backwards during a seek.
+A still shot disables these motion passes.
+
+With sound enabled, playback follows the Web Audio clock. Seeking starts
+a new source at the requested offset in the synthesized 48 kHz stereo
+score. Silent playback uses `performance.now()`. [WebM export](video.md)
+uses the same painter and score, sampling at `frame index / fps` even
+when rendering takes longer than a frame.
 
 ## A one-bit difference that moved thousands of points
 
@@ -93,14 +145,15 @@ and evaluates a degree-19 sine polynomial in a fixed order. Cosine uses a
 phase shift. The extra Python arithmetic is confined to the sensitive map.
 A [unit test](../tests/test_studio_site.py) samples the domain against
 `math.sin` and pins a previously divergent trajectory. The [browser test](../tests/browser/site.js)
-checks complete SVG digests across both styles and all eleven palettes.
+checks complete SVG digests across all four styles and eleven palettes.
 This sample guards against regressions. Exact equality for every platform,
 seed and future runtime remains an empirical question.
 
 ## Concurrent renders and memory
 
-Studio normalizes incoming recipes before hashing the endpoint, parameters
-and duration. Audio keys omit visual-only settings. The
+Studio normalizes recipes and film projects before hashing the endpoint
+and render inputs. Audio keys include duration and omit visual-only settings.
+Project validation bypasses the cache. The
 [response cache](../src/starweave/render_cache.py) maintains an ordered
 dictionary of completed immutable bytes and a map of unfinished futures.
 

@@ -8,6 +8,12 @@ All notable changes to Starweave are documented here. The format is based on
 
 ### Added
 
+- Cinema assembles up to eight poster recipes on a timeline with camera
+  motion, cross dissolves, fades, text, a stereo score and waveform seeking.
+  Export WebM, offline HTML, project JSON, a frame PNG or a stereo WAV.
+- `starweave film` validates a shot list or builds an offline HTML player.
+- `--style tidal` and `--style metropolis` add moonlit oceans and harbour
+  cities. Cinema animates water reflections, trains and aircraft.
 - `starweave studio` launches a local editor with a layer stack, undo and redo,
   saved designs, split comparison, audio playback and SVG, PNG, JSON and WAV export.
 - `--style frontier` adds inclined rings, atmospheric skies, eclipses,

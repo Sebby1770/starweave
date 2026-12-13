@@ -41,7 +41,7 @@ permissions and environment in its [Pages workflow guide](https://docs.github.co
 ## What runs in the browser
 
 1. The build copies Studio assets and replaces only the HTTP transport.
-   A deterministic ZIP contains the package's Python sources, with fixed
+   A deterministic ZIP contains the package's Python sources and portable player assets, with fixed
    timestamps and sorted paths.
 2. The [module worker](../scripts/site/renderer.js) loads the
    [self-hosted Pyodide runtime](https://pyodide.org/en/stable/usage/downloading-and-deploying.html)
@@ -71,10 +71,10 @@ last decimal place.
 
 ## Check browser and native parity
 
-The manual workflow tests the static editor in Chromium. Once assets are
-loaded it takes the browser offline and compares the SHA-256 of 22 generated
+CI and the manual workflow test the static editor in Chromium. Once assets are
+loaded it takes the browser offline and compares the SHA-256 of 44 generated
 SVGs against native Python, one for each palette and style. It also exercises
-the library, editor, audio and file downloads. To reproduce this locally,
+the library, timeline, audio, film exports and offline player. To reproduce this locally,
 leave the preview running at port 8000 and use a second terminal with Node 22.
 
 ```sh

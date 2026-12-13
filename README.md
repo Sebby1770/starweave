@@ -1,12 +1,13 @@
 # Starweave
 
-Turn a phrase into a space landscape, a vector poster and a soundtrack.
-Edit the scene in a browser, export an SVG, then use Python to reconstruct
-the file from the instructions embedded in it.
+**Compose a short film from a handful of seed phrases.** Starweave draws
+each scene as layered SVG, moves a camera through it and synthesizes a stereo
+score. Run the editor locally or use the same Python renderer in a browser
+worker. A poster can carry the instructions needed to recreate its exact bytes.
 
-[Run Studio](#run-studio) · [Example SVG](examples/vesper-ridge.svg) · [Architecture](docs/architecture.md) · [Benchmarks](docs/performance.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
+[Run Studio](#run-studio) · [Make a film](#make-a-film) · [Architecture](docs/architecture.md) · [Benchmarks](docs/performance.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
 
-![Starweave Studio showing Vesper Ridge, a ringed planet above a mountain valley, with palette, layer and canvas controls](docs/studio.png)
+![Starweave Cinema editing Neon Tide, a sunset city with an elevated train, a four-shot timeline and stereo waveform](docs/cinema.png)
 
 ## Run Studio
 
@@ -31,7 +32,43 @@ only the Python standard library. All fonts and interface assets ship in the
 wheel. For static hosting, [build the WebAssembly edition](docs/static-site.md)
 to run the same Python code in a browser worker.
 
+## Make a film
+
+Select **Cinema** and press **Play**. The 16-second example opens on Vesper
+Ridge, crosses the ocean at Halcyon, follows a train through Neon Tide and
+ends under an eclipse. This silent preview comes from the [Afterglow project](examples/afterglow.json).
+
+![Afterglow, four procedurally drawn worlds with moving water and traffic](docs/afterglow.webp)
+
+1. Select a shot. Change its camera move, duration, transition or on-screen text.
+   Drag it to another position or use the arrows beside the shot number.
+2. Choose **Edit in Studio** to change the original scene, then **Update shot**
+   to bring the result back. **New film** starts with the current Studio poster.
+3. Try **Pulse** for a faster score. Click the waveform to seek. Use the arrow
+   keys to step a frame and Shift plus an arrow to move by one second.
+4. Choose **Export film** for a [WebM video](docs/video.md), an offline HTML
+   player, a still PNG, the stereo WAV or an editable project. Video encoding
+   needs a browser with WebCodecs on HTTPS or localhost.
+
+Cinema keeps one draft in browser storage. Save a JSON project before starting
+a new cut. Each film can have up to eight shots and 48 seconds of footage.
+Choose landscape, portrait or square to recompose the scenes at that aspect ratio.
+
+To share a film without an installed editor, build a player with Python,
+then open the resulting HTML file in a browser. The player contains its
+artwork and synthesizer, including the seed phrases and labels in the project.
+
+```sh
+PYTHONPATH=src python3 -m starweave film examples/afterglow.json --check
+PYTHONPATH=src python3 -m starweave film examples/afterglow.json --out afterglow.html
+```
+
+See the [project schema](docs/api.md#cinema-projects) to write a shot list
+by hand or generate one from another program.
+
 ## Try a scene
+
+![Starweave Studio showing Vesper Ridge with palette, layer and canvas controls](docs/studio.png)
 
 1. Start with **Vesper Ridge** and press **Save**. Change the palette to **Synthwave**.
 2. Open **Library** and select **Compare** on the original. Drag the divider to inspect the two skies.
@@ -80,11 +117,15 @@ Path("ice.svg").write_bytes(render_recipe(recipe).encode("utf-8"))
 
 The CLI defaults to the original **Classic** star charts. **Frontier** adds
 projected ring systems, eclipses, six layers of alpine terrain and a river
-that reflects the sky. Both support eleven palettes.
+that reflects the sky. **Tidal** generates auroras, cratered moons, rock stacks
+and wave reflections. **Metropolis** draws a harbour, skyscrapers and rail and
+air traffic. All four styles support eleven palettes.
 
 ```sh
 starweave "Midnight Compiler" --palette auto --animate --out classic.svg
 starweave "Emberfall" --style frontier --palette ember --no-title --out eclipse.svg
+starweave "Halcyon" --style tidal --palette glacier --no-title --out sea.svg
+starweave "Neon Tide" --style metropolis --palette synthwave --animate --out city.svg
 starweave batch "Deep Field" --style frontier --count 12 --out series
 starweave pack "Low Tide" "Nightfall" --style frontier --out collection.zip
 starweave "Low Tide" --sonify --seconds 12 --out melody.wav
@@ -99,9 +140,11 @@ contact sheets, morph frames, ASCII art, zines, charts and the SQLite catalogue.
 | --- | --- |
 | How do edits stay local to a layer? | [Named random streams](src/starweave/world.py) derive independent generators from the same world hash. |
 | Which half of a ring goes behind the planet? | [Frontier](src/starweave/frontier.py) splits inclined orbits into two arcs and paints the disk between them. |
+| How does a seek reproduce the same movement? | The [timeline](src/starweave/static/timeline.js) computes each frame from absolute time. The player and encoder share the same camera, projected waves and vehicle paths. |
+| How does video stay in sync? | The [WebM writer](src/starweave/static/video.js) schedules frames by index, encodes stereo Opus packets and builds a seek table. [Tests](tests/browser/video.js) decode frame numbers and count audio samples. |
 | What happens when two tabs request the same poster? | A [byte-bounded LRU](src/starweave/render_cache.py) lets concurrent callers wait on one in-flight result. |
-| Can the browser and Python generate identical files? | The [offline comparison test](tests/browser/site.js) hashes both styles across all palettes and checks each against native Python. |
-| How fast is it? | A [30-sample run](docs/performance.md) on an M4 Pro measured a 6.74 ms median cache miss for the opening scene, including SVG generation and encoding. This excludes HTTP and browser painting. |
+| Can the browser and Python generate identical files? | The [offline comparison test](tests/browser/site.js) hashes all four styles across eleven palettes and checks each against native Python. |
+| How fast is it? | A [30-sample run](docs/performance.md) on an M4 Pro measured a 4.977 ms median cache miss for the opening scene, including SVG generation and encoding. This excludes HTTP and browser painting. |
 
 ## Development
 
@@ -117,6 +160,8 @@ cd tests/browser
 npm ci
 npx playwright install chromium
 VERIFY_PYTHON=python npm test
+# Additional container and timing checks require ffmpeg and ffprobe.
+npm run test:video
 ```
 
 [CI](.github/workflows/ci.yml) tests Python 3.10–3.14 and drives a clean

@@ -56,9 +56,10 @@ Path("estuary.wav").write_bytes(post("/api/audio", {**recipe, "seconds": 8}))
 
 ### GET /api/catalog
 
-Returns the engine `version`, `layers` grouped by style in paint order, and
-a `palettes` array. Every palette includes its `name`, `mood`, and hex color
-arrays named `frontier`, `background`, `nebula`, `stars`, `planets` and `accent`.
+Returns the engine `version`, `layers` grouped by style in paint order,
+film `formats` mapped to `[width, height]` and a `palettes` array. Every
+palette includes its `name`, `mood` and hex color arrays named `frontier`,
+`tidal`, `metropolis`, `background`, `nebula`, `stars`, `planets` and `accent`.
 The special `auto` selection resolves to a named palette for each seed.
 
 ### POST /api/render
@@ -69,7 +70,7 @@ Only `seed` is required. Defaults below apply to this endpoint.
 | Field | Default | Accepted values |
 | --- | --- | --- |
 | `seed` | required | 1–256 characters, including some non-whitespace |
-| `style` | `frontier` | `classic` or `frontier` |
+| `style` | `frontier` | `classic`, `frontier`, `tidal` or `metropolis` |
 | `palette` | `aurora` | Catalog name, `auto` or `okabe-ito` |
 | `theme` | `null` | `noir`, `ice`, `ember`, `biolume` or `null`. A theme overrides the palette |
 | `variant` | 0 | Integer from −2,147,483,647 to 2,147,483,647 |
@@ -97,10 +98,101 @@ Accepts the same request fields plus an optional integer `seconds` from
 1 to 30 (default 12). Returns `audio/wav` with mono 16-bit PCM at 44.1 kHz.
 Only seed, effective palette, theme, variant and duration affect the music.
 
+## Cinema projects
+
+Each shot pairs a poster recipe with camera motion and an outgoing transition.
+This eight-second project moves from the moonlit sea into a city.
+
+```json
+{
+  "version": 1,
+  "title": "Night crossing",
+  "format": "wide",
+  "score": "pulse",
+  "shots": [
+    {
+      "recipe": {"style": "tidal", "seed": "Halcyon", "palette": "glacier", "show_title": false},
+      "motion": "push", "transition": "dissolve", "seconds": 4
+    },
+    {
+      "recipe": {"style": "metropolis", "seed": "Neon Tide", "palette": "synthwave", "show_title": false},
+      "motion": "left", "transition": "fade", "seconds": 4
+    }
+  ]
+}
+```
+
+Save this as `night.json` or try [Afterglow](../examples/afterglow.json).
+The CLI validates up to 128 KiB of UTF-8 JSON. Use `--check` to skip rendering.
+The second command writes a standalone player, defaulting to `film.html` if
+you omit `--out`.
+
+```sh
+starweave film night.json --check
+starweave film night.json --out night.html
+```
+
+| Project field | Default | Accepted values |
+| --- | --- | --- |
+| `version` | 1 | Integer 1 |
+| `title` | `Untitled film` | Nonblank XML text up to 80 characters |
+| `format` | `wide` | `wide` (1280 × 720), `portrait` (720 × 1280) or `square` (960 × 960) |
+| `score` | `ambient` | `ambient`, `pulse` or `silent` |
+| `shots` | required | Ordered array of 1–8 shots, at most 48 seconds total |
+
+| Shot field | Default | Accepted values |
+| --- | --- | --- |
+| `recipe` | required | [Poster fields](#post-apirender) with the same limits. Omitted `style` defaults to `classic` in Cinema |
+| `seconds` | 4 | Integer from 2 to 8 |
+| `motion` | `push` | `push`, `pull`, `left`, `right` or `still` |
+| `transition` | `dissolve` | `dissolve`, `fade` or `cut` |
+| `label` | Empty string | XML text up to 64 characters, displayed over the shot |
+
+Transitions leave the total duration unchanged. Use `fade` on the last shot
+to end in darkness. The [timeline](architecture.md#cinema-timeline) controls
+motion, so rendering uses film dimensions and sets `animate` and `minify`
+to `false`. The project retains the original poster settings.
+
+### POST /api/project
+
+Send the project JSON directly. Returns the normalized project with defaults,
+resolved palettes and ordered layer lists. This validates every shot without
+drawing any artwork. Unknown fields are rejected.
+
+### POST /api/planes
+
+Send exactly `format` and `recipe`, for example
+`{"format":"portrait","recipe":{"seed":"Halcyon","style":"tidal"}}`.
+Returns a JSON array of up to six `{depth, svg}` objects in paint order.
+Composite them in that order. Higher depths move more under the camera,
+and negative depths stay fixed on screen.
+
+### POST /api/film
+
+Send the same project as `/api/project`. Save the UTF-8 `text/html` response
+as an HTML file and open it in a browser for offline playback. With the
+`post` helper above, you can validate, inspect the first shot and build the
+player in three calls.
+
+```python
+source = json.loads(Path("night.json").read_text(encoding="utf-8"))
+project = json.loads(post("/api/project", source))
+planes = json.loads(post("/api/planes", {
+    "format": project["format"],
+    "recipe": project["shots"][0]["recipe"],
+}))
+print([plane["depth"] for plane in planes])
+Path("night.html").write_bytes(post("/api/film", project))
+```
+
+For an encoded movie, use [WebM export](video.md) in Studio.
+
+## Cache and request limits
+
 ### GET /api/stats
 
-Returns aggregate counters since the process started. Render and audio
-requests share a 32 MiB least-recently-used cache. The
+Returns aggregate counters since the process started. The `render`, `audio`,
+`planes` and `film` endpoints share a 32 MiB least-recently-used cache. The
 `X-Starweave-Cache` response header reports `miss`, `hit`, or `coalesced`.
 A miss starts a computation. Concurrent requests for the same normalized
 input share that one computation. A failed result is never cached.
@@ -115,9 +207,10 @@ input share that one computation. A failed result is never cached.
 | `bytes`, `max_bytes` | Size and budget of cached response bodies, excluding object overhead |
 | `in_flight` | Distinct computations currently running |
 
-## Limits and failures
+### Limits and failures
 
-Send a single `Content-Length` header and at most 16 KiB of UTF-8 JSON.
+Send a single `Content-Length` header. The UTF-8 JSON body limit is 128 KiB
+for `/api/project` and `/api/film`, and 16 KiB for other POST requests.
 Clients such as Python's `urlopen` supply the length automatically. The
 server accepts up to 16 connections, with a 10-second idle timeout. Four
 distinct jobs may run at once. Duplicate requests can wait up to 15 seconds

@@ -74,6 +74,8 @@ def main() -> None:
     cases = (
         {**common, "style": "classic"},
         {**common, "style": "frontier"},
+        {**common, "style": "tidal"},
+        {**common, "style": "metropolis"},
         {**common, "style": "frontier", "stars": 5000, "animate": True},
     )
     print(
