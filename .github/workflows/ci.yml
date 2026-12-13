@@ -31,6 +31,7 @@ jobs:
           starweave "ci smoke" --gallery 4 --out /tmp/gallery.html
           starweave "ci smoke" --describe
           starweave --recipe examples/vesper-ridge.json --out /tmp/frontier.svg
+          starweave orbit --project examples/aurelia.json --out /tmp/planet.html
           starweave verify /tmp/poster.svg /tmp/anim.svg /tmp/frontier.svg
           starweave --reproduce /tmp/frontier.svg --out /tmp/copy.svg
           cmp /tmp/frontier.svg /tmp/copy.svg
@@ -70,15 +71,18 @@ jobs:
           trap 'kill "$server"' EXIT
           curl --retry 8 --retry-connrefused --fail --silent http://127.0.0.1:8741/api/catalog > /dev/null
           npm test
+          npm run test:planet
+          npm run test:orbit
           npm run test:video
-      - name: Test Cinema, all 44 SVG digests and WebM in the offline static bundle
+      - name: Test Orbit, Cinema, all 44 SVG digests and WebM in the offline static bundle
         env:
           STUDIO_URL: http://127.0.0.1:8000/site/
         run: |
           python scripts/build_site.py
-          python -m http.server 8000 --bind 127.0.0.1 --directory dist &
+          python scripts/preview_site.py &
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 8 --retry-connrefused --fail --silent "${STUDIO_URL}video.js" > /dev/null
           STUDIO_STATIC=1 VERIFY_PYTHON=python npm --prefix tests/browser test
+          STUDIO_STATIC=1 npm --prefix tests/browser run test:orbit
           npm --prefix tests/browser run test:video

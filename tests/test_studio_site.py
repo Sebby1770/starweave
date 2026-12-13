@@ -52,6 +52,16 @@ class SiteBuildTests(unittest.TestCase):
                 "cinema.js",
                 "video.js",
                 "timeline.js",
+                "orbit.css",
+                "orbit.js",
+                "orbit-export.js",
+                "orbit-mesh.js",
+                "orbit-map.js",
+                "fields-worker.js",
+                "planet-fields.js",
+                "planet-gl.js",
+                "planet-cpu.js",
+                "planet-flight.js",
             ):
                 self.assertEqual(
                     (target / asset).read_bytes(),
@@ -61,7 +71,15 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn("StudioAPI", (target / "renderer.js").read_text())
             archive = target / "starweave.zip"
             with zipfile.ZipFile(archive) as package:
-                for asset in ("viewer.txt", "timeline.js"):
+                for asset in (
+                    "viewer.txt",
+                    "timeline.js",
+                    "orbit-viewer.txt",
+                    "planet-fields.js",
+                    "planet-gl.js",
+                    "planet-cpu.js",
+                    "planet-flight.js",
+                ):
                     self.assertEqual(
                         package.read("starweave/static/" + asset),
                         (sources / "static" / asset).read_bytes(),

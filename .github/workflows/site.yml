@@ -40,13 +40,14 @@ jobs:
           VERIFY_PYTHON: python
           PYTHONPATH: ${{ github.workspace }}/src
         run: |
-          python -m http.server 8000 --bind 127.0.0.1 --directory dist &
+          python scripts/preview_site.py &
           server=$!
           trap 'kill "$server"' EXIT
           cd tests/browser
           npm ci
           npx playwright install --with-deps chromium
           npm test
+          npm run test:orbit
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/site
