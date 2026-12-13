@@ -1,13 +1,18 @@
 # Starweave
 
-**Compose a short film from a handful of seed phrases.** Starweave draws
-each scene as layered SVG, moves a camera through it and synthesizes a stereo
-score. Run the editor locally or use the same Python renderer in a browser
-worker. A poster can carry the instructions needed to recreate its exact bytes.
+**Build a planet from a phrase, then fly around it.** Starweave generates
+terrain, weather, city lights and a stereo score from a seed. Plan a route
+on a globe, take a 4K portrait or bring the terrain into a 3D editor.
+Studio also draws reproducible SVG posters and turns them into short films.
 
-[Run Studio](#run-studio) · [Make a film](#make-a-film) · [Architecture](docs/architecture.md) · [Benchmarks](docs/performance.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
+[**Download the interactive demo**](examples/aurelia.zip?raw=1) · [Run Studio](#run-studio) · [Orbit guide](docs/orbit.md) · [Make a film](#make-a-film) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
 
-![Starweave Cinema editing Neon Tide, a sunset city with an elevated train, a four-shot timeline and stereo waveform](docs/cinema.png)
+![Starweave Orbit showing Aurelia, a ringed ocean world, its surface map and a three-stop flight](docs/orbit.png)
+
+Unzip the demo and open **Aurelia.html** in your browser. Drag to rotate,
+scroll to zoom, or press **Play flight** for a 12-second tour. It works
+offline without an install. The [editable project](examples/aurelia.json)
+is included.
 
 ## Run Studio
 
@@ -32,7 +37,28 @@ only the Python standard library. All fonts and interface assets ship in the
 wheel. For static hosting, [build the WebAssembly edition](docs/static-site.md)
 to run the same Python code in a browser worker.
 
+## Build a planet
+
+Open [Orbit](http://127.0.0.1:8741/#orbit) in the running editor. Try
+**Volcanic**, switch to **Map → Lights** to find settlements, then click a
+location. Return to **Globe**, change the sun angle and choose **Add view**.
+The route follows great circles between the views and returns to the start.
+
+![Aurelia turning from daylight into night along the sample flight path](docs/orbit.webp)
+
+Export an interactive HTML globe, a WebM flight, a 4K PNG, a textured GLB,
+surface and height maps, or JSON. See the [Orbit guide](docs/orbit.md) for
+format details. To generate the self-contained player directly from Python,
+run one of these commands in the checkout.
+
+```sh
+PYTHONPATH=src python3 -m starweave orbit --project examples/aurelia.json --out aurelia.html
+PYTHONPATH=src python3 -m starweave orbit "Cinder" --biome volcanic --sea 20 --out cinder.html
+```
+
 ## Make a film
+
+![Starweave Cinema editing Neon Tide, a sunset city with an elevated train, a four-shot timeline and stereo waveform](docs/cinema.png)
 
 Select **Cinema** and press **Play**. The 16-second example opens on Vesper
 Ridge, crosses the ocean at Halcyon, follows a train through Neon Tide and
@@ -138,6 +164,8 @@ contact sheets, morph frames, ASCII art, zines, charts and the SQLite catalogue.
 
 | Question | Implementation |
 | --- | --- |
+| How does terrain wrap at the date line? | The [terrain generator](src/starweave/static/planet-fields.js) samples noise on a sphere and weights elevation by surface area. The [GLB exporter](src/starweave/static/orbit-mesh.js) splits texture coordinates across the seam while sharing normals. |
+| How do the map and globe agree? | The [flight controller](src/starweave/static/planet-flight.js) inverts the orthographic projection for picking. [Tests](tests/browser/flight.js) project and recover 2,825 positions. |
 | How do edits stay local to a layer? | [Named random streams](src/starweave/world.py) derive independent generators from the same world hash. |
 | Which half of a ring goes behind the planet? | [Frontier](src/starweave/frontier.py) splits inclined orbits into two arcs and paints the disk between them. |
 | How does a seek reproduce the same movement? | The [timeline](src/starweave/static/timeline.js) computes each frame from absolute time. The player and encoder share the same camera, projected waves and vehicle paths. |
@@ -160,9 +188,16 @@ cd tests/browser
 npm ci
 npx playwright install chromium
 VERIFY_PYTHON=python npm test
+npm run test:planet
+npm run test:orbit
 # Additional container and timing checks require ffmpeg and ffprobe.
 npm run test:video
 ```
+
+After changing a module embedded in the portable planet viewer, regenerate
+the README download from the repository root with
+`PYTHONPATH=src python3 scripts/build_orbit_demo.py`. The tests compare the
+archived player with the installed renderer.
 
 [CI](.github/workflows/ci.yml) tests Python 3.10–3.14 and drives a clean
 wheel through Chromium. The [manual static build](.github/workflows/site.yml)
