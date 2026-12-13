@@ -1,0 +1,504 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#141519" />
+    <title>Starweave Studio</title>
+    <link rel="icon" href="./mark.svg" />
+    <link rel="stylesheet" href="./studio.css" />
+    <link rel="stylesheet" href="./cinema.css" />
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="brand"><img src="./mark.svg" alt="" width="34" height="34" />Starweave</div>
+      <nav aria-label="Workspace">
+        <button id="studio" aria-pressed="true" data-icon="planet">Studio</button>
+        <button id="cinema" aria-pressed="false" disabled data-icon="film">Cinema</button>
+        <button id="library" aria-pressed="false" data-icon="library">Library</button>
+      </nav>
+      <div class="tools" id="posterTools">
+        <button class="bordered" id="updateShot" data-icon="check" hidden>Update shot</button>
+        <button
+          id="help"
+          class="icon-only"
+          data-icon="help"
+          aria-label="Studio guide"
+          title="Studio guide (?)"
+        ></button>
+        <span class="divider"></span>
+        <button
+          id="undo"
+          class="icon-only"
+          data-icon="undo"
+          aria-label="Undo"
+          title="Undo (⌘/Ctrl Z)"
+          disabled
+        ></button>
+        <button
+          id="redo"
+          class="icon-only"
+          data-icon="redo"
+          aria-label="Redo"
+          title="Redo (⌘/Ctrl Shift Z)"
+          disabled
+        ></button>
+        <span class="divider"></span>
+        <button id="save" class="bordered" aria-label="Save to library" data-icon="save" disabled>
+          <span>Save</span>
+        </button>
+        <button id="export" class="primary" data-icon="download" disabled>
+          Export<i data-icon="down"></i>
+        </button>
+      </div>
+      <div class="tools" id="filmTools" hidden>
+        <button
+          id="filmUndo"
+          class="icon-only"
+          data-icon="undo"
+          aria-label="Undo film edit"
+          title="Undo"
+        ></button>
+        <button
+          id="filmRedo"
+          class="icon-only"
+          data-icon="redo"
+          aria-label="Redo film edit"
+          title="Redo"
+        ></button>
+        <span class="divider"></span>
+        <button
+          id="filmOpen"
+          class="bordered"
+          data-icon="upload"
+          aria-label="Open film"
+          title="Open film project"
+        >
+          <span>Open</span>
+        </button>
+        <button id="filmExport" class="primary" data-icon="download">
+          Export film<i data-icon="down"></i>
+        </button>
+      </div>
+    </header>
+    <main>
+      <section id="workspace" aria-label="Artwork">
+        <div id="stage">
+          <div class="bar">
+            <div class="row">
+              <h1 id="name">Vesper Ridge</h1>
+              <button
+                id="info"
+                class="icon-only"
+                data-icon="info"
+                aria-label="World details"
+                title="World details"
+                disabled
+              ></button>
+            </div>
+            <div class="row">
+              <button id="listen" class="subtle" data-icon="audio" disabled>Listen</button>
+              <span class="divider"></span>
+              <button
+                id="expand"
+                class="icon-only"
+                data-icon="expand"
+                aria-label="Fullscreen"
+                title="Fullscreen (F)"
+              ></button>
+            </div>
+          </div>
+          <div id="mat">
+            <div id="art">
+              <img id="poster" alt="Generated space landscape" draggable="false" hidden />
+              <div id="comparison" hidden>
+                <img id="before" alt="" draggable="false" />
+                <div class="split-line"></div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  value="50"
+                  aria-label="Comparison split"
+                  id="split"
+                />
+              </div>
+            </div>
+            <div id="loading" role="status"><i data-icon="loader"></i>Preparing studio…</div>
+            <button id="exitCompare" class="bordered" data-icon="close" hidden>
+              End comparison
+            </button>
+          </div>
+          <div class="bar bottom">
+            <button id="dimensions" title="Canvas settings" data-icon="screen"></button>
+            <div class="zoom">
+              <button
+                class="icon-only"
+                id="zoomOut"
+                data-icon="minus"
+                aria-label="Zoom out"
+              ></button>
+              <button id="zoomReset" title="Fit to canvas">Fit</button>
+              <button class="icon-only" id="zoomIn" data-icon="plus" aria-label="Zoom in"></button>
+            </div>
+            <button id="play" data-icon="play" title="Toggle SVG animation" disabled>
+              Animate
+            </button>
+          </div>
+        </div>
+        <section id="explore">
+          <div class="bar">
+            <h2 data-icon="spark">Inspiration</h2>
+            <div class="row">
+              <button
+                id="prev"
+                class="icon-only"
+                data-icon="left"
+                aria-label="Previous worlds"
+              ></button>
+              <button
+                id="next"
+                class="icon-only"
+                data-icon="right"
+                aria-label="More worlds"
+              ></button>
+            </div>
+          </div>
+          <div id="presets"></div>
+        </section>
+      </section>
+      <aside aria-label="Poster editor">
+        <div id="tabs">
+          <button id="design" data-icon="studio" aria-pressed="true">Design</button>
+          <button id="layers" data-icon="layers" aria-pressed="false">Layers</button>
+        </div>
+        <div id="panel">
+          <div id="controls">
+            <section>
+              <label for="seed">Seed phrase</label>
+              <div class="seed-row">
+                <input
+                  id="seed"
+                  maxlength="256"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Type a phrase…"
+                />
+                <button
+                  id="random"
+                  class="bordered"
+                  data-icon="shuffle"
+                  title="Random seed (R)"
+                  aria-label="Random seed"
+                ></button>
+              </div>
+              <label for="style">Scene style</label>
+              <div class="select" data-icon="landscape">
+                <select id="style">
+                  <option value="frontier">Frontier</option>
+                  <option value="tidal">Tidal</option>
+                  <option value="metropolis">Metropolis</option>
+                  <option value="classic">Classic</option>
+                </select>
+                <i data-icon="down"></i>
+              </div>
+            </section>
+            <section>
+              <div class="bar">
+                <h2>Color palette</h2>
+                <button id="all" class="link">View all</button>
+              </div>
+              <div id="palettes"></div>
+            </section>
+            <section id="composition">
+              <div class="bar">
+                <h2>Composition</h2>
+                <button
+                  id="reset"
+                  class="icon-only"
+                  aria-label="Reset composition"
+                  title="Reset composition"
+                  data-icon="reset"
+                ></button>
+              </div>
+              <div class="bar">
+                <label for="stars">Stars</label><output for="stars" id="starCount"></output>
+              </div>
+              <input id="stars" type="range" min="1" max="2500" step="1" />
+              <div class="bar">
+                <label for="planets">Planets</label><output for="planets" id="planetCount"></output>
+              </div>
+              <input id="planets" type="range" min="1" max="8" />
+              <div class="bar">
+                <label for="variant">Variant</label>
+                <div class="stepper">
+                  <button
+                    id="subtract"
+                    class="icon-only"
+                    data-icon="minus"
+                    aria-label="Previous variant"
+                  ></button>
+                  <input id="variant" type="number" min="-2147483647" max="2147483647" />
+                  <button
+                    id="add"
+                    class="icon-only"
+                    data-icon="plus"
+                    aria-label="Next variant"
+                  ></button>
+                </div>
+              </div>
+            </section>
+            <section id="canvas">
+              <div class="bar">
+                <h2>Canvas</h2>
+                <button class="link" id="custom">Custom size</button>
+              </div>
+              <div class="select" data-icon="screen">
+                <select id="size" aria-label="Canvas size">
+                  <option value="1600x1000">Landscape · 1600 × 1000</option>
+                  <option value="1920x1080">Desktop · 1920 × 1080</option>
+                  <option value="3840x2160">4K · 3840 × 2160</option>
+                  <option value="1200x1200">Square · 1200 × 1200</option>
+                  <option value="1080x1920">Phone · 1080 × 1920</option>
+                  <option value="2480x3508">A4 · 2480 × 3508</option>
+                  <option value="custom">Custom size…</option>
+                </select>
+                <i data-icon="down"></i>
+              </div>
+              <div class="switches">
+                <label>Poster title<input id="show_title" type="checkbox" role="switch" /></label>
+                <div id="lettering" hidden>
+                  <input
+                    type="text"
+                    id="title"
+                    aria-label="Title"
+                    maxlength="64"
+                    placeholder="Use seed phrase"
+                  />
+                  <input
+                    type="text"
+                    id="caption"
+                    aria-label="Caption"
+                    maxlength="80"
+                    placeholder="Use generated caption"
+                  />
+                </div>
+                <label>Hash stamp<input id="stamp" type="checkbox" role="switch" /></label>
+              </div>
+            </section>
+          </div>
+          <div id="stack" hidden>
+            <section>
+              <div class="bar">
+                <h2>Layer stack</h2>
+                <button class="link" id="resetLayers">Reset</button>
+              </div>
+              <p>Front to back. Use the arrows to move a layer or the eye to hide it.</p>
+              <div id="layerList"></div>
+            </section>
+          </div>
+        </div>
+      </aside>
+    </main>
+    <div id="cinemaPage" hidden>
+      <section id="cut" aria-label="Film editor">
+        <div class="bar" id="filmHeading">
+          <div class="row">
+            <button id="rename" aria-label="Rename film" title="Rename film">
+              <strong id="filmName"></strong><i data-icon="pencil"></i>
+            </button>
+            <span id="autosave" class="row"></span>
+          </div>
+          <button id="newFilm" data-icon="plus">New film</button>
+        </div>
+        <div id="screening">
+          <div id="frame"><canvas id="monitor" aria-label="Film preview"></canvas></div>
+          <div id="transport">
+            <div id="timecode"><span id="elapsed"></span><span id="length"></span></div>
+            <div class="row">
+              <button
+                class="icon-only"
+                id="previousShot"
+                data-icon="previous"
+                aria-label="Previous shot"
+                title="Previous shot"
+              ></button>
+              <button
+                class="primary"
+                id="playFilm"
+                data-icon="play"
+                aria-label="Play film"
+                title="Play or pause (Space)"
+              ></button>
+              <button
+                class="icon-only"
+                id="nextShot"
+                data-icon="next"
+                aria-label="Next shot"
+                title="Next shot"
+              ></button>
+            </div>
+            <div class="row">
+              <button
+                class="icon-only"
+                id="muteFilm"
+                data-icon="volume"
+                aria-label="Mute preview"
+                title="Mute preview"
+              ></button>
+              <button
+                class="icon-only"
+                id="fullFilm"
+                data-icon="expand"
+                aria-label="Fullscreen film"
+                title="Fullscreen"
+              ></button>
+            </div>
+          </div>
+        </div>
+        <section id="timeline" aria-label="Timeline">
+          <div class="bar">
+            <h2 data-icon="timeline">Timeline <span id="shotCount"></span></h2>
+            <button class="bordered" id="addShot" data-icon="plus">Add shot</button>
+          </div>
+          <div id="scrollTracks">
+            <div id="tracks">
+              <div id="ruler" aria-hidden="true"></div>
+              <div id="clips"></div>
+              <canvas id="wave" aria-label="Soundtrack waveform" width="2400" height="76"></canvas>
+              <div id="playhead"></div>
+              <input
+                type="range"
+                id="seekFilm"
+                min="0"
+                value="0"
+                step="0.01"
+                aria-label="Seek film"
+              />
+            </div>
+          </div>
+        </section>
+      </section>
+      <aside id="inspector" aria-label="Film settings">
+        <section>
+          <div class="bar">
+            <h2 id="shotNumber"></h2>
+            <div class="row">
+              <button
+                id="earlier"
+                class="icon-only"
+                data-icon="left"
+                aria-label="Move shot earlier"
+                title="Move earlier"
+              ></button>
+              <button
+                id="later"
+                class="icon-only"
+                data-icon="right"
+                aria-label="Move shot later"
+                title="Move later"
+              ></button>
+              <span class="divider"></span>
+              <button
+                id="duplicate"
+                class="icon-only"
+                data-icon="copy"
+                aria-label="Duplicate shot"
+                title="Duplicate shot"
+              ></button>
+              <button
+                id="removeShot"
+                class="icon-only"
+                data-icon="bins"
+                aria-label="Remove shot"
+                title="Remove shot"
+              ></button>
+            </div>
+          </div>
+          <div id="shotInfo" class="row">
+            <canvas width="160" height="96" id="sceneThumb"></canvas>
+            <div><strong id="sceneName"></strong><span id="sceneDetails"></span></div>
+          </div>
+          <div class="row" id="sceneActions">
+            <button id="replaceShot" class="bordered" data-icon="shuffle">Replace</button>
+            <button id="editShot" class="bordered" data-icon="studio">Edit in Studio</button>
+          </div>
+        </section>
+        <section>
+          <div class="bar">
+            <label for="seconds">Duration</label>
+            <div class="stepper">
+              <button id="shorter" data-icon="minus" aria-label="Shorten shot"></button>
+              <output id="seconds"></output>
+              <button id="longer" data-icon="plus" aria-label="Extend shot"></button>
+            </div>
+          </div>
+          <label for="motion">Camera</label>
+          <div class="select" data-icon="camera">
+            <select id="motion">
+              <option value="push">Push in</option>
+              <option value="pull">Pull back</option>
+              <option value="left">Pan left</option>
+              <option value="right">Pan right</option>
+              <option value="still">Still</option>
+            </select>
+            <i data-icon="down"></i>
+          </div>
+          <label for="transition">Transition out</label>
+          <div class="select" data-icon="transition">
+            <select id="transition">
+              <option value="dissolve">Cross dissolve</option>
+              <option value="fade">Fade to black</option>
+              <option value="cut">Cut</option>
+            </select>
+            <i data-icon="down"></i>
+          </div>
+          <label for="shotLabel">On-screen text</label>
+          <input id="shotLabel" placeholder="Add a title…" maxlength="64" />
+        </section>
+        <section>
+          <h2 data-icon="film">Film settings</h2>
+          <label for="format">Aspect ratio</label>
+          <div class="select" data-icon="screen">
+            <select id="format">
+              <option value="wide">Landscape · 16:9</option>
+              <option value="portrait">Portrait · 9:16</option>
+              <option value="square">Square · 1:1</option>
+            </select>
+            <i data-icon="down"></i>
+          </div>
+          <label for="score">Soundtrack</label>
+          <div class="select" data-icon="music">
+            <select id="score">
+              <option value="ambient">Ambient</option>
+              <option value="pulse">Pulse</option>
+              <option value="silent">Silent</option>
+            </select>
+            <i data-icon="down"></i>
+          </div>
+        </section>
+      </aside>
+      <div id="filmBusy" role="status" hidden>
+        <span class="row" data-icon="loader" id="busyText">Preparing film…</span>
+      </div>
+    </div>
+    <input id="projectFile" type="file" accept=".json" hidden />
+    <dialog id="encoding" aria-labelledby="encodingTitle">
+      <h2 id="encodingTitle">Rendering film</h2>
+      <progress id="encodeProgress" max="1" value="0"></progress>
+      <div class="bar">
+        <output id="percentage">0%</output><button class="bordered" id="cancelFilm">Cancel</button>
+      </div>
+    </dialog>
+    <dialog id="dialog" aria-labelledby="heading">
+      <div class="bar">
+        <h2 id="heading"></h2>
+        <button id="close" class="icon-only" data-icon="close" aria-label="Close"></button>
+      </div>
+      <div id="content"></div>
+    </dialog>
+    <input type="file" id="file" accept=".json,.svg" hidden />
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

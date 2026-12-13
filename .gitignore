@@ -12,3 +12,7 @@ build/
 .venv/
 venv/
 
+output/
+.playwright-cli/
+
+node_modules/

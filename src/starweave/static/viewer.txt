@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src blob:">
+<title><!--TITLE--></title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08090c;color:#f8f5ff;font:14px system-ui,sans-serif;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;gap:16px;padding:20px}
+header,footer{display:flex;align-items:center;gap:16px;width:min(100%,1280px);margin:auto}
+header span{color:#c4aaff;letter-spacing:2px;font-size:11px;text-transform:uppercase}
+strong{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{position:relative;min-height:0}header,footer{min-width:0}canvas{cursor:pointer}
+canvas{position:absolute;inset:0;margin:auto;width:100%;height:100%;object-fit:contain}
+button{font:inherit;color:inherit;cursor:pointer;background:#212128;padding:10px 16px;border:none;border-radius:8px}
+button:first-child{background:#c4aaff;color:#171121;font-weight:600}button:disabled{opacity:.55}
+input{min-width:0;flex:1;accent-color:#c4aaff}output{font-variant-numeric:tabular-nums}body:fullscreen{background:#000}
+@media(max-width:570px){body{padding:12px}header,footer{gap:7px}button{padding:10px}#full{display:none}output{font-size:11px}}
+</style>
+<header><span>Starweave</span><strong></strong></header>
+<main><canvas aria-label="Film preview"></canvas></main>
+<footer><button id="start" disabled>Play</button><input id="position" type="range" value="0" min="0" step=".01" aria-label="Film position" disabled><output>Loading…</output><button id="sound">Mute</button><button id="full">Fullscreen</button></footer>
+<script type="module">
+/*ENGINE*/
+const {project, paintings, order} = /*DATA*/
+const canvas = document.querySelector('canvas')
+const play = document.querySelector('#start')
+const slider = document.querySelector('#position')
+const sound = document.querySelector('#sound')
+const elapsed = document.querySelector('output')
+const duration = timeline(project).seconds
+document.querySelector('strong').textContent = project.title
+const [width,height] = sizes[project.format]
+canvas.width = width
+canvas.height = height
+slider.max = duration
+const view = player(canvas, (time, running) => {
+  slider.value = time
+  elapsed.textContent = timecode(time) + ' / ' + timecode(duration)
+  play.textContent = running ? 'Pause' : time >= duration ? 'Replay' : 'Play'
+})
+try {
+  const images = []
+  for (const layers of paintings) images.push(await rasterize(layers, width, height))
+  view.load(project,order.map(i => images[i]),score(project))
+  play.disabled = slider.disabled = false
+  canvas.onclick = play.onclick = () => view.playing ? view.pause() : view.play()
+  slider.oninput = () => view.seek(Number(slider.value))
+  sound.hidden = project.score === 'silent'
+  sound.onclick = () => {
+    const mute = sound.textContent === 'Mute'
+    view.mute(mute)
+    sound.textContent = mute ? 'Unmute' : 'Mute'
+  }
+  document.querySelector('#full').hidden = !document.fullscreenEnabled
+  document.querySelector('#full').onclick = () => document.fullscreenElement ? document.exitFullscreen() : document.body.requestFullscreen()
+  document.addEventListener('keydown',event => {
+    if (event.key.startsWith('Arrow') && !event.target.matches('input')) {
+      if (!['ArrowLeft','ArrowRight'].includes(event.key)) return
+      event.preventDefault()
+      view.seek(view.time + (event.key === 'ArrowLeft' ? -1 : 1) * (event.shiftKey ? 5 : 1))
+    }
+    if (event.code === 'Space' && !event.target.matches('input,button')) {
+      event.preventDefault()
+      play.click()
+    }
+  })
+} catch (error) {
+  elapsed.textContent = 'Could not load the artwork.'
+  console.error(error)
+}
+</script>
+</html>

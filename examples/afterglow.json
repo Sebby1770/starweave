@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "title": "Afterglow",
+  "format": "wide",
+  "score": "ambient",
+  "shots": [
+    {
+      "recipe": {
+        "style": "frontier",
+        "seed": "Vesper Ridge",
+        "palette": "aurora",
+        "show_title": false,
+        "stars": 900,
+        "planets": 3
+      },
+      "motion": "push",
+      "transition": "dissolve",
+      "seconds": 4
+    },
+    {
+      "recipe": {
+        "style": "tidal",
+        "seed": "Halcyon",
+        "palette": "glacier",
+        "show_title": false,
+        "stars": 820,
+        "planets": 2
+      },
+      "motion": "right",
+      "transition": "fade",
+      "seconds": 4
+    },
+    {
+      "recipe": {
+        "style": "metropolis",
+        "seed": "Neon Tide",
+        "palette": "synthwave",
+        "show_title": false,
+        "stars": 900,
+        "planets": 3
+      },
+      "motion": "left",
+      "transition": "dissolve",
+      "seconds": 4
+    },
+    {
+      "recipe": {
+        "style": "frontier",
+        "seed": "Emberfall",
+        "palette": "ember",
+        "show_title": false,
+        "stars": 800,
+        "planets": 1
+      },
+      "motion": "pull",
+      "transition": "fade",
+      "seconds": 4
+    }
+  ]
+}

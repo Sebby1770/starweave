@@ -11,6 +11,7 @@ import sys
 from dataclasses import dataclass
 from html import escape
 
+from .layers import DEFAULT_LAYERS, Layer
 from .options import RenderOptions
 from .palette import PALETTES
 from .scene import render_scene
@@ -51,6 +52,7 @@ def cells_for(
     opts: RenderOptions,
     palette: str = "auto",
     progress: bool = False,
+    layers: tuple[Layer, ...] = DEFAULT_LAYERS,
 ) -> list[Cell]:
     """Build gallery cells.
 
@@ -64,14 +66,14 @@ def cells_for(
         total = len(names)
         for i, name in enumerate(names):
             world = World.from_seed(seed, name)
-            svg = _strip_xml_decl(render_scene(world, opts))
+            svg = _strip_xml_decl(render_scene(world, opts, layers))
             cells.append(Cell(svg=svg, title=name, subtitle=world.name))
             if progress:
                 _progress(i + 1, total)
     else:  # variants
         for variant in range(count):
             world = World.from_seed(seed, palette, variant)
-            svg = _strip_xml_decl(render_scene(world, opts))
+            svg = _strip_xml_decl(render_scene(world, opts, layers))
             cells.append(
                 Cell(svg=svg, title=f"variant {variant}", subtitle=world.name)
             )

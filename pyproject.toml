@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "starweave-cli"
-version = "0.6.0"
-description = "Generate deterministic, animated SVG space posters from seed phrases."
+version = "2.0.0"
+description = "A local creative studio and deterministic renderer for generative space art and sound."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
@@ -31,5 +31,5 @@ starweave = "starweave.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-starweave = ["py.typed"]
+starweave = ["py.typed", "static/*"]
 

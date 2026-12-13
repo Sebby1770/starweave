@@ -1,0 +1,12 @@
+{
+  "name": "starweave-browser-checks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node smoke.js",
+    "test:video": "node video.js"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

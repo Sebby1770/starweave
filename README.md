@@ -1,212 +1,171 @@
 # Starweave
 
-Starweave turns any phrase into a **deterministic** SVG space poster. The same
-seed always produces the same universe — so a poster is fully described by its
-seed, and you can regenerate it from the metadata baked into the file.
+**Compose a short film from a handful of seed phrases.** Starweave draws
+each scene as layered SVG, moves a camera through it and synthesizes a stereo
+score. Run the editor locally or use the same Python renderer in a browser
+worker. A poster can carry the instructions needed to recreate its exact bytes.
 
-![Example poster](examples/sebby-launch.svg)
+[Run Studio](#run-studio) · [Make a film](#make-a-film) · [Architecture](docs/architecture.md) · [Benchmarks](docs/performance.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
 
-It's pure standard-library Python at runtime (no dependencies), and it can emit
-static posters, **self-contained animated SVGs**, **wallpaper-sized canvases**,
-**seed families** with manifests, and **HTML contact-sheet galleries**.
+![Starweave Cinema editing Neon Tide, a sunset city with an elevated train, a four-shot timeline and stereo waveform](docs/cinema.png)
 
-## The idea
+## Run Studio
 
-A seed phrase doesn't draw a picture directly. It expands into a **World** — a
-small bundle of facts (a mood, intensity knobs, which celestial features exist,
-a generated catalogue name) plus a factory of independent random streams. A
-stack of **Layers** then paints that world onto an SVG document:
+From the repository root with Python 3.10 or later, run this on macOS or Linux.
 
-```
- seed ── sha256 ──▶  World ────────────────▶  Scene (layer stack) ──▶  SVG
-                    │ mood, density,          │ background, nebula,     │ static
-                    │ turbulence,             │ clusters, blackhole,    │ animated
-                    │ features{galaxy,moon,   │ wormhole, supernova,    │ gallery
-                    │  blackhole,wormhole,    │ galaxy, orbits, stars,  │ batch
-                    │  satellite,supernova…}  │ planets, satellite,     │ wallpaper
-                    │ name "Sigma Lyrae"      │ moon, horizon, title,
-                    └ stream("stars") …       │ stamp
+```sh
+PYTHONPATH=src python3 -m starweave studio --open
 ```
 
-Two properties fall out of that design:
+Or install the package in a virtual environment to get the `starweave` command.
 
-- **Reproducible** — `(seed, palette, variant)` fully determines the poster.
-  The world summary, content hash stamp, and generation params are embedded in
-  the SVG `<metadata>`.
-- **Composable** — every layer draws from its *own* named RNG stream
-  (`world.stream("stars")`), so adding, dropping, or reordering layers never
-  changes another layer's output. The galaxy looks identical whether or not a
-  wormhole is drawn.
-
-## Quick start
-
-```bash
-python3 -m starweave "Sebby's launch" --palette aurora --out poster.svg
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
+starweave studio --open
 ```
 
-Install the CLI:
+On Windows, use `py -m venv .venv` and `.venv\Scripts\Activate.ps1` in PowerShell.
+Studio runs at [127.0.0.1:8741](http://127.0.0.1:8741/). The local renderer uses
+only the Python standard library. All fonts and interface assets ship in the
+wheel. For static hosting, [build the WebAssembly edition](docs/static-site.md)
+to run the same Python code in a browser worker.
 
-```bash
-python3 -m venv .venv && source .venv/bin/activate
-python3 -m pip install -e .
-starweave "late night code" --palette auto --out poster.svg --open
+## Make a film
+
+Select **Cinema** and press **Play**. The 16-second example opens on Vesper
+Ridge, crosses the ocean at Halcyon, follows a train through Neon Tide and
+ends under an eclipse. This silent preview comes from the [Afterglow project](examples/afterglow.json).
+
+![Afterglow, four procedurally drawn worlds with moving water and traffic](docs/afterglow.webp)
+
+1. Select a shot. Change its camera move, duration, transition or on-screen text.
+   Drag it to another position or use the arrows beside the shot number.
+2. Choose **Edit in Studio** to change the original scene, then **Update shot**
+   to bring the result back. **New film** starts with the current Studio poster.
+3. Try **Pulse** for a faster score. Click the waveform to seek. Use the arrow
+   keys to step a frame and Shift plus an arrow to move by one second.
+4. Choose **Export film** for a [WebM video](docs/video.md), an offline HTML
+   player, a still PNG, the stereo WAV or an editable project. Video encoding
+   needs a browser with WebCodecs on HTTPS or localhost.
+
+Cinema keeps one draft in browser storage. Save a JSON project before starting
+a new cut. Each film can have up to eight shots and 48 seconds of footage.
+Choose landscape, portrait or square to recompose the scenes at that aspect ratio.
+
+To share a film without an installed editor, build a player with Python,
+then open the resulting HTML file in a browser. The player contains its
+artwork and synthesizer, including the seed phrases and labels in the project.
+
+```sh
+PYTHONPATH=src python3 -m starweave film examples/afterglow.json --check
+PYTHONPATH=src python3 -m starweave film examples/afterglow.json --out afterglow.html
 ```
 
-## Things to try
+See the [project schema](docs/api.md#cinema-projects) to write a shot list
+by hand or generate one from another program.
 
-```bash
-# Animated SVG — twinkling stars, drifting nebulae, orbiting planets.
-starweave "midnight compiler" --palette synthwave --animate --out anim.svg
+## Try a scene
 
-# Desktop wallpaper sizes (presets or WxH).
-starweave "deep field" --wallpaper 4k --out wall-4k.svg
-starweave "deep field" --wallpaper 1920x1080 --out wall-hd.svg
-starweave "deep field" --wallpaper desktop --out wall.svg
+![Starweave Studio showing Vesper Ridge with palette, layer and canvas controls](docs/studio.png)
 
-# Let the seed choose its own signature palette.
-starweave "tidal lock" --palette auto
+1. Start with **Vesper Ridge** and press **Save**. Change the palette to **Synthwave**.
+2. Open **Library** and select **Compare** on the original. Drag the divider to inspect the two skies.
+3. End the comparison. In **Layers**, hide the planets. Watch the mountains and star field stay put.
+4. Turn on **Animate** for moving meteors or **Listen** to hear a 12-second score derived from the world.
+5. Export an SVG and open it through **Library → Import**. Studio replays the recipe and checks the result before loading it.
 
-# A contact sheet of 9 deterministic variants of one phrase.
-starweave "deep field" --gallery 9 --out gallery.html --open
+![Dragging the comparison divider between Aurora and Synthwave](docs/comparison.png)
 
-# One poster per built-in palette, side by side.
-starweave "deep field" --gallery-palettes --out palettes.html
+The library stores recipes in this browser. Download an SVG or JSON file
+to move a design between devices. Both files and Studio links include your
+seed phrase, even when the title is hidden. PNG exports are still images.
+WAV exports contain the score.
 
-# Seed family: 12 related posters (base#0 … base#11) + index.html + manifest.json
-starweave batch "deep field" --count 12 --out family/
+## Reproduce the opening scene
 
-# Compare two seeds in World-space (knobs, features, reading).
-starweave diff "orbit coffee" "midnight compiler"
-starweave diff "orbit coffee" "midnight compiler" --json
+The [input recipe](examples/vesper-ridge.json) is a short JSON file. Each
+built-in poster embeds the complete resolved recipe, including the ordered
+layers, dimensions, variant and optional text.
 
-# Read the seed phrase from a file.
-echo "the long quiet between stars" > seed.txt
-starweave --seed-file seed.txt --out quiet.svg
-
-# Corner hash stamp + embedded content hash in metadata.
-starweave "catalog entry" --stamp --out stamped.svg
-
-# Export the world as JSON (no render), or dump + render together.
-starweave "orbit coffee" --dump-world world.json
-starweave "orbit coffee" --dump-world world.json --out poster.svg
-
-# Swatch strip of every built-in palette.
-starweave palette-preview --out palettes.svg
-
-# Seed-space morph: walk the path between two phrases.
-starweave "ember tide" --morph "glacial drift" --frames 9 --out morph.html
-
-# A self-contained web explorer — type a phrase, morph, save the SVG. No deps.
-starweave --explorer --out web/explorer.html
-
-# Hear the seed: deterministic WAV from the same World.
-starweave "the long quiet between stars" --sonify --seconds 12 --out song.wav
-
-# Terminal star-art (denser ramp; width via --ascii-width or --cols).
-starweave "the long quiet between stars" --ascii --ascii-width 90
-
-# Force or drop layers (wormhole, satellite, blackhole, …).
-starweave "singularity" --without comets,grid
-starweave "minimal" --only background,stars,wormhole,title
-
-# Reproduce any poster from its embedded metadata.
-starweave --reproduce poster.svg --out again.svg
+```sh
+starweave --recipe examples/vesper-ridge.json --out ridge.svg
+starweave verify ridge.svg
+starweave --reproduce ridge.svg --out copy.svg
+cmp ridge.svg copy.svg
 ```
 
-Some seeds host a **wormhole** (concentric funnel rings into a dark throat), a
-**black hole**, a **satellite** docked near a planet, a **supernova remnant**,
-denser **nebula clusters**, a **strange attractor**, or an **L-system filament**
-— each on its own stream so the rest of the sky never jitters when a feature flips.
+Try changing a fill color in the SVG. The XML can remain valid while
+`starweave verify` reports the difference and exits with status 1.
+[How replay works](docs/recipes.md) covers version changes, custom layers
+and recovery of older posters. Verification establishes repeatability.
+It cannot prove authorship.
 
-A prebuilt explorer lives at [`web/explorer.html`](web/explorer.html). Inspect a
-seed with:
-
-```bash
-starweave "the long quiet between stars" --describe
-starweave "orbit coffee" --myth
-```
-
-## CLI reference
-
-| Flag / command | Meaning |
-| --- | --- |
-| `seed` | Phrase used to generate the poster. |
-| `--seed-file PATH` | Read seed phrase from a file (first non-empty, non-`#` line). |
-| `--out PATH` | Output file (`.svg`, or `.html` for galleries). |
-| `--width` / `--height` | Canvas size (default 1440×900). |
-| `--wallpaper SPEC` | Size preset (`desktop`, `1080p`, `1440p`, `4k`) or `WxH`. |
-| `--stars` / `--planets` | Counts (the world scales density around these). |
-| `--palette NAME` | One of the built-ins, or `auto` to pick from the seed. |
-| `--variant N` | A different deterministic draw of the same seed. |
-| `--animate` | Emit an animated SVG (twinkle / drift / orbit). |
-| `--stamp` | Draw a corner micro-label with a short content hash. |
-| `--only A,B` / `--without A,B` | Include or exclude layers by name. |
-| `--gallery [N]` | HTML contact sheet of N seed variants (default 6). |
-| `--gallery-palettes` | Gallery with one poster per palette. |
-| `--quiet` | Hide progress and “Wrote …” status lines. |
-| `--morph SEED_B [--frames N]` | Interpolate seed-space from the seed to `SEED_B`. |
-| `--explorer` | Write a self-contained interactive web explorer (HTML). |
-| `--sonify [--seconds N]` | Render the seed as a deterministic WAV tune. |
-| `--ascii [--ascii-width N]` | Terminal star-art (`--cols` is an alias). |
-| `--describe` | Print the seed's world as JSON and exit. |
-| `--dump-world FILE` | Write world JSON to FILE (no render unless `--out` too). |
-| `--myth` | Print the constellation's generated origin myth. |
-| `--reproduce FILE` | Regenerate a poster from an SVG's embedded metadata. |
-| `--title` / `--no-title` | Override or hide the poster title. |
-| `--list-palettes` / `--list-layers` | Discoverability. |
-| `batch BASE --count N --out DIR` | Seed family `BASE#0`…`BASE#N-1` + index + manifest. |
-| `diff SEED_A SEED_B [--json]` | Compare World knobs / features between two seeds. |
-| `palette-preview --out FILE` | SVG swatch strip of every palette. |
-
-Ten palettes ship in the box: `aurora`, `ember`, `midnight`, `solar`, `rose`,
-`noir`, `synthwave`, `glacier`, `verdant`, `gilded` — plus `auto`.
-
-## Library use
+## Use the engine
 
 ```python
-from starweave import render_poster, World, diff_worlds, parse_wallpaper
+from pathlib import Path
+from starweave import recipe_from_svg, render_recipe, verify_svg
 
-svg = render_poster("late night code", palette="auto", animate=True, stamp=True)
-
-world = World.from_seed("late night code", "auto")
-print(world.name, world.summary()["features"])
-
-w, h = parse_wallpaper("4k")
-diff = diff_worlds(World.from_seed("a"), World.from_seed("b"))
+original = Path("examples/vesper-ridge.svg").read_bytes().decode("utf-8")
+verify_svg(original)
+recipe = recipe_from_svg(original)
+recipe.update(palette="glacier", variant=7, animate=True)
+Path("ice.svg").write_bytes(render_recipe(recipe).encode("utf-8"))
 ```
 
-## Project layout
+The CLI defaults to the original **Classic** star charts. **Frontier** adds
+projected ring systems, eclipses, six layers of alpine terrain and a river
+that reflects the sky. **Tidal** generates auroras, cratered moons, rock stacks
+and wave reflections. **Metropolis** draws a harbour, skyscrapers and rail and
+air traffic. All four styles support eleven palettes.
 
+```sh
+starweave "Midnight Compiler" --palette auto --animate --out classic.svg
+starweave "Emberfall" --style frontier --palette ember --no-title --out eclipse.svg
+starweave "Halcyon" --style tidal --palette glacier --no-title --out sea.svg
+starweave "Neon Tide" --style metropolis --palette synthwave --animate --out city.svg
+starweave batch "Deep Field" --style frontier --count 12 --out series
+starweave pack "Low Tide" "Nightfall" --style frontier --out collection.zip
+starweave "Low Tide" --sonify --seconds 12 --out melody.wav
 ```
-src/starweave/
-  world.py           seed -> World (mood, knobs, features, name, RNG streams, diff)
-  layers.py          composable Layer classes painted back-to-front
-  scene.py           World + layers -> SvgDoc (+ content hash stamp)
-  svg.py             SVG document builder
-  options.py         RenderOptions + wallpaper presets
-  palette.py         ten palettes + deterministic "auto"
-  palette_preview.py swatch-strip SVG for all palettes
-  batch.py           seed-family rendering + manifest.json
-  naming.py          catalogue names, captions, myths
-  gallery.py         many posters on one HTML page
-  ascii_art.py       terminal star-art
-  cli.py             argument parsing and file output
-```
+
+See the [command guide](docs/cli.md) for print sizes, seed families,
+contact sheets, morph frames, ASCII art, zines, charts and the SQLite catalogue.
+
+## Engineering notes
+
+| Question | Implementation |
+| --- | --- |
+| How do edits stay local to a layer? | [Named random streams](src/starweave/world.py) derive independent generators from the same world hash. |
+| Which half of a ring goes behind the planet? | [Frontier](src/starweave/frontier.py) splits inclined orbits into two arcs and paints the disk between them. |
+| How does a seek reproduce the same movement? | The [timeline](src/starweave/static/timeline.js) computes each frame from absolute time. The player and encoder share the same camera, projected waves and vehicle paths. |
+| How does video stay in sync? | The [WebM writer](src/starweave/static/video.js) schedules frames by index, encodes stereo Opus packets and builds a seek table. [Tests](tests/browser/video.js) decode frame numbers and count audio samples. |
+| What happens when two tabs request the same poster? | A [byte-bounded LRU](src/starweave/render_cache.py) lets concurrent callers wait on one in-flight result. |
+| Can the browser and Python generate identical files? | The [offline comparison test](tests/browser/site.js) hashes all four styles across eleven palettes and checks each against native Python. |
+| How fast is it? | A [30-sample run](docs/performance.md) on an M4 Pro measured a 4.977 ms median cache miss for the opening scene, including SVG generation and encoding. This excludes HTTP and browser painting. |
 
 ## Development
 
-```bash
-python3 -m pip install -e . -q
-python3 -m pytest tests/ -q
-# or: PYTHONPATH=src python3 -m unittest discover -s tests
+```sh
+python -m unittest discover -s tests -v
+python scripts/benchmark.py
 ```
 
-CI runs the suite on Python 3.10–3.13 and smoke-tests the CLI on every push.
+With Studio running, the optional browser checks use Node 22 and Chromium.
 
-## Changelog
+```sh
+cd tests/browser
+npm ci
+npx playwright install chromium
+VERIFY_PYTHON=python npm test
+# Additional container and timing checks require ffmpeg and ffprobe.
+npm run test:video
+```
 
-See [CHANGELOG.md](CHANGELOG.md).
+[CI](.github/workflows/ci.yml) tests Python 3.10–3.14 and drives a clean
+wheel through Chromium. The [manual static build](.github/workflows/site.yml)
+also tests the browser worker offline before the optional Pages deployment.
 
-## License
-
-MIT — see [LICENSE](LICENSE).
+[Changelog](CHANGELOG.md) · [MIT license](LICENSE) · [Inter font license](src/starweave/static/Inter-LICENSE.txt)

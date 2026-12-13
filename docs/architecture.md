@@ -1,0 +1,172 @@
+# How Starweave replays a sky
+
+A useful test for this project is to design a poster in the browser, disconnect
+the network and reproduce that SVG from a terminal. A one-byte change should
+be visible to the verifier, even if the artwork looks unchanged.
+
+## One renderer, two execution environments
+
+```mermaid
+flowchart LR
+  UI[Studio] -->|localhost| HTTP[HTTP adapter]
+  UI -->|static site| Worker[Web Worker + Pyodide]
+  HTTP --> API[StudioAPI]
+  Worker --> API
+  API -->|normalized inputs| Cache[Response cache]
+  Cache -->|miss| Recipe[Render recipe]
+  CLI[CLI or library] --> Recipe
+  Recipe --> World[Seeded world]
+  World --> Layers[Ordered layers]
+  Layers --> SVG[SVG + recipe]
+  SVG -->|replay| Recipe
+  Film[Cinema project] -->|shot| Recipe
+  Layers --> Planes[SVG depth planes]
+  Planes --> Timeline[Canvas timeline]
+  Timeline --> Player[Studio or portable HTML]
+  Timeline --> WebM[WebM encoder]
+  World --> Audio[WAV synthesizer]
+```
+
+The [HTTP adapter](../src/starweave/studio.py) serves the bundled application
+and only listens on IPv4 loopback. The static build substitutes a
+[worker transport](../scripts/site/transport.js) for HTTP. Both call
+[StudioAPI](../src/starweave/studio_api.py). The editor receives the same
+result in either case and displays generated SVGs as image blobs.
+
+The native path starts quickly and needs a local Python process. Static
+hosting pays for a roughly 13 MiB runtime and assets before compression.
+One worker runs serially in each tab. Superseded preview requests can leave
+the queue before execution. A running Python calculation finishes even
+when the UI has already discarded the result. See the [build and offline
+checks](static-site.md).
+
+## A seed, a recipe and a file
+
+| Boundary | What it identifies | What can change independently |
+| --- | --- | --- |
+| World | Seed text, resolved palette and variant | Dimensions, title, layer visibility and paint order |
+| Recipe | All built-in drawing options, ordered layers and recipe schema version | Renderer implementation and runtime |
+| File | SHA-256 of the complete UTF-8 SVG | How a viewer rasterizes fonts, filters and animation |
+
+[World.from_seed](../src/starweave/world.py) derives the root bytes with
+SHA-256. Each name such as `frontier.rings`, `terrain/river` or `music`
+derives another digest and initializes an independent pseudo-random stream.
+A new sample in the river cannot perturb the score. Palette is part of
+the root, so swapping palettes can move planets as well as recolor them.
+Classic also has cooperating layers. For example, constellations can use
+points left in the document by the star field. Stream isolation does not
+remove those explicit dependencies.
+
+[Recipes](recipes.md) preserve the settings needed to draw the world.
+Verification parses bounded XML, checks the JSON recipe checksum and
+generator version, regenerates the document and compares all bytes. A
+modified drawing with an intact recipe fails that last step. Studio's SVG
+import checks the regenerated file against the supplied text and displays
+only the fresh result. Hand-authored Python layers have no portable
+serialization contract.
+
+## Drawing planets, landscapes and cities
+
+[Frontier](../src/starweave/frontier.py) uses a sky 1,000 units tall and a
+planet with local radius 100. A projected circular ring of radius `r` has
+semiaxes `r` and `r × opening`. Splitting the ellipse at the two ends of its
+major axis yields a rear arc and a front arc. Painting the planet between
+those passes produces occlusion without a depth buffer. The latitude bands
+use the same tilt. At latitude height `y`, a band has radius
+`sqrt(100² − y²)` before projection.
+
+[Terrain](../src/starweave/terrain.py) starts six profiles with a shared
+valley. Recursive midpoint displacement adds smaller perturbations on
+each pass. Local slopes select highlights on the rock faces, then clipped
+paths keep the highlights below the ridge. The river widens toward the
+viewer and reuses the sky palette for its reflections.
+
+[Tidal](../src/starweave/tidal.py) draws the aurora as translucent rays
+along a folded curve. Rays overlap where the curve doubles back, making
+the folds brighter. The sky, moon and sea each sample `tidal.orbit` to
+align the moonlight on the water. Reflections widen toward the viewer.
+
+[Metropolis](../src/starweave/metropolis.py) uses one seeded vanishing
+point for the banded sun, railway bridge and harbour. The moon and tower
+layers sample the same landmark positions so the moons can avoid the
+tallest spires before those spires have been drawn.
+
+The engine emits paths, gradients, masks, noise filters and reusable symbols.
+Each SVG is self-contained. The underlying vector geometry scales with the
+canvas. A viewer can rasterize filter effects differently.
+
+## Cinema timeline
+
+The [film compiler](../src/starweave/film.py) validates the entire
+[project](api.md#cinema-projects) before drawing. It recomposes each recipe
+at the film dimensions and disables SVG animation. The portable HTML player
+embeds one copy of each distinct drawing, so a push and a pull over the same
+scene share their artwork.
+
+1. **Draw once.** The [scene builder](../src/starweave/scene.py) records
+   which SVG elements each layer contributed. Slicing that document into
+   planes preserves shared gradient IDs and layer dependencies. Classic
+   keeps its sky together so screen blends work.
+2. **Preserve paint order.** Adjacent layers at equal depth share a plane.
+   If a custom order creates more than six planes, the compiler merges
+   neighbouring planes with the smallest depth difference until six remain.
+   The browser rasterizes the planes once. A camera move scales nearby
+   scenery more than the sky and leaves negative-depth overlays fixed.
+3. **Sample by time.** The [timeline](../src/starweave/static/timeline.js)
+   computes camera position and particles directly from the playhead.
+   A dissolve starts the next camera 0.9 seconds early and blends the
+   two complete scenes. This avoids counting the background twice at
+   translucent edges. A fade darkens the last 0.52 seconds of a shot
+   and brings up the next shot over the same interval.
+
+The Tidal sea groups wave facets by distance from the horizon. The player
+projects each group along a small ellipse and adjusts the brightness of
+reflected light. Metropolis marks each vehicle with its velocity and bounds.
+The player extracts compact sprites so a moving train follows its bridge.
+Both animations sample time directly and can run backwards during a seek.
+A still shot disables these motion passes.
+
+With sound enabled, playback follows the Web Audio clock. Seeking starts
+a new source at the requested offset in the synthesized 48 kHz stereo
+score. Silent playback uses `performance.now()`. [WebM export](video.md)
+uses the same painter and score, sampling at `frame index / fps` even
+when rendering takes longer than a frame.
+
+## A one-bit difference that moved thousands of points
+
+Two of the first 22 cross-runtime samples produced different digests.
+Both contained the Classic De Jong attractor. Its next coordinate depends
+on trigonometric functions of the previous coordinate. A tiny difference
+between native and WebAssembly math libraries grew over successive iterations
+until the paths visibly diverged.
+
+The [attractor](../src/starweave/layers.py) now reduces its bounded angles
+and evaluates a degree-19 sine polynomial in a fixed order. Cosine uses a
+phase shift. The extra Python arithmetic is confined to the sensitive map.
+A [unit test](../tests/test_studio_site.py) samples the domain against
+`math.sin` and pins a previously divergent trajectory. The [browser test](../tests/browser/site.js)
+checks complete SVG digests across all four styles and eleven palettes.
+This sample guards against regressions. Exact equality for every platform,
+seed and future runtime remains an empirical question.
+
+## Concurrent renders and memory
+
+Studio normalizes recipes and film projects before hashing the endpoint
+and render inputs. Audio keys include duration and omit visual-only settings.
+Project validation bypasses the cache. The
+[response cache](../src/starweave/render_cache.py) maintains an ordered
+dictionary of completed immutable bytes and a map of unfinished futures.
+
+* A hit moves the entry to the most recently used position.
+* The first caller for a missing key installs a future and renders outside
+  the lock. A concurrent caller for that key waits on the same future.
+* Success resolves all waiters and evicts the oldest responses until the
+  new bytes fit. An oversized response is delivered without caching it.
+* Failure wakes the waiters and removes the future so another request can retry.
+
+The default budget is 32 MiB of completed payloads and four distinct
+computations in flight. Python object overhead and transient render memory
+are outside that budget. Locking protects bookkeeping. CPU-bound work
+still competes for interpreter time. The [cache tests](../tests/test_render_cache.py)
+exercise contention, failed producers, limits and eviction. The
+[benchmark](performance.md) separates cold generation from repeated lookup.
