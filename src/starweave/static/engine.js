@@ -14,22 +14,28 @@ export const initial = {
 }
 
 export const ideas = [
-  ['Polar Night', 'glacier', 2],
+  ['Halcyon', 'glacier', 2, 'tidal'],
   ['Emberfall', 'ember', 1],
-  ['Dusk Meridian', 'synthwave', 3],
+  ['Neon Tide', 'synthwave', 2, 'metropolis'],
   ['Astral Tide', 'midnight', 2],
-  ['Solstice', 'gilded', 3],
-  ['Twin Suns', 'rose', 2],
+  ['Moonrise', 'aurora', 3, 'tidal'],
+  ['Twin Suns', 'rose', 2, 'metropolis'],
   ['Lost Signal', 'noir', 1],
   ['Elysium', 'verdant', 4],
   ['Kepler Drift', 'solar', 2],
-  ['Silent Orbit', 'aurora', 3],
+  ['Northern Signal', 'aurora', 3, 'tidal'],
   ['Starfall', 'glacier', 1],
-  ['Glass Harbor', 'rose', 3],
+  ['Glass Harbor', 'aurora', 3, 'metropolis'],
   ['Velvet Horizon', 'midnight', 2],
   ['Blue Hour', 'synthwave', 2],
-  ['Last Light', 'ember', 2],
-].map(([seed, palette, planets]) => ({ ...initial, seed, palette, planets }))
+  ['Last Light', 'ember', 2, 'tidal'],
+].map(([seed, palette, planets, style = 'frontier']) => ({
+  ...initial,
+  seed,
+  palette,
+  planets,
+  style,
+}))
 
 export function randomSeed() {
   const pick = (words) => words[Math.floor(Math.random() * words.length)]
@@ -53,7 +59,7 @@ export async function api(path, data, signal) {
     const error = await response.json().catch(() => ({}))
     throw new Error(error.error || 'Studio is unavailable. Please try again.')
   }
-  return path === 'audio' ? response.blob() : response.json()
+  return path === 'audio' || path === 'film' ? response.blob() : response.json()
 }
 
 export const svgBlob = (svg) => new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })

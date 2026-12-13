@@ -1,5 +1,19 @@
 // All glyphs use the same 24-unit grid. Labels live on the interactive element.
 const paths = {
+  film: 'M3 9h18v11H3zM3 9l-1-5 18-3 1 5-18 3ZM6 3.5l4 4M13 2.5l4 4',
+  previous: 'M5 5v14M19 5 8 12l11 7Z',
+  next: 'M19 5v14M5 5l11 7-11 7Z',
+  pause: 'M6 5h4v14H6ZM14 5h4v14h-4Z',
+  volume: 'M3 9h4l5-5v16l-5-5H3ZM16 8q4 4 0 8M19 5q7 7 0 14',
+  silent: 'M3 9h4l5-5v16l-5-5H3ZM16 9l6 6m0-6-6 6',
+  copy: 'M8 8h13v13H8zM4 16H3V3h13v1',
+  pencil: 'M4 16 17 3l4 4L8 20l-5 1zM14 6l4 4',
+  camera: 'M2 5h14v14H2zM16 10l6-4v12l-6-4',
+  transition: 'M2 5h20v14H2zM12 5v14m0-5 9-9m-9 14 10-10m-5 10 5-5',
+  music:
+    'M9 17V5l11-2v12M9 9l11-2M9 17a3.5 3 0 1 1-7 1 3.5 3 0 1 1 7-1M20 15a3.5 3 0 1 1-7 1 3.5 3 0 1 1 7-1',
+  timeline: 'M3 4v2m6-2v2m6-2v2m6-2v2M3 10h7v5H3zM14 10h7v5h-7ZM3 19h18',
+
   studio:
     'M4 7h6m4 0h6M4 17h2m4 0h10M14 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M10 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
   library: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',

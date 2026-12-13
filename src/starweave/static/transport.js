@@ -4,7 +4,7 @@ export async function request(path, data, signal) {
   return fetch(path, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data),
+    body: path === '/api/project' && typeof data === 'string' ? data : JSON.stringify(data),
     signal,
   })
 }

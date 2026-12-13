@@ -37,7 +37,7 @@ async function upload(name, buffer) {
   await button('Library').click()
   const [chooser] = await Promise.all([page.waitForEvent('filechooser'), button('Import').click()])
   await chooser.setFiles({ name, buffer, mimeType: 'image/svg+xml' })
-  await page.locator('dialog').waitFor({ state: 'hidden' })
+  await page.locator('#dialog').waitFor({ state: 'hidden' })
 }
 try {
   await page.goto(url)
@@ -114,6 +114,8 @@ try {
   assert.ok(Math.abs(poster.width / poster.height - 9 / 16) < 0.001)
   await button('Listen').click()
   await button('Stop sound').click()
+  const { checkCinema } = await import('./cinema.js')
+  await checkCinema(page)
   assert.deepEqual(errors, [])
   console.log(
     'Studio browser checks passed. SVG SHA-256',

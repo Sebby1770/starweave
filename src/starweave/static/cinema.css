@@ -1,0 +1,546 @@
+#cinemaPage {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(322px, 24vw, 382px);
+  position: relative;
+}
+#cut {
+  display: grid;
+  min-height: 0;
+  min-width: 0;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#filmHeading {
+  padding: 0 var(--gap);
+  height: 58px;
+}
+#rename {
+  color: var(--ink);
+  gap: 12px;
+  min-width: 0;
+}
+#rename strong {
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.5px;
+}
+#rename strong,
+#shotInfo strong,
+#sceneDetails {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#rename i,
+#newFilm {
+  color: var(--muted);
+}
+#rename svg,
+#newFilm svg,
+#autosave svg,
+#addShot svg {
+  width: 15px;
+}
+#autosave {
+  flex: none;
+  padding-left: 14px;
+  font-size: 11.5px;
+  gap: 4px;
+  color: var(--weak);
+}
+#autosave svg {
+  color: #92d4b7;
+}
+#screening {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  padding: 0 var(--gap);
+}
+#screening:fullscreen {
+  background: black;
+  padding: 0;
+}
+#screening:fullscreen #transport {
+  padding: 0 18px;
+}
+#frame {
+  position: relative;
+}
+#monitor {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  cursor: pointer;
+}
+#transport {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  height: 70px;
+  align-items: center;
+}
+#transport .row {
+  gap: 13px;
+}
+#transport .row:last-child {
+  justify-content: flex-end;
+  gap: 7px;
+}
+#transport button {
+  color: var(--ink);
+}
+#transport svg {
+  width: 18px;
+  height: 18px;
+}
+#transport #playFilm {
+  border-radius: 50%;
+  width: 39px;
+  height: 39px;
+  padding: 0;
+  color: #201831;
+}
+#playFilm svg {
+  fill: currentColor;
+}
+#playFilm .ico-play {
+  margin-left: 2px;
+}
+#timecode {
+  font-size: 13px;
+  letter-spacing: 0.15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 520;
+}
+#length {
+  color: var(--weak);
+  margin-left: 3px;
+}
+#timeline {
+  border-top: 1px solid var(--line);
+  background: #17181c;
+  padding: 15px var(--gap) 17px;
+  min-width: 0;
+}
+#shotCount {
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 420;
+  margin-left: 5px;
+}
+#addShot {
+  height: 32px;
+  font-size: 12px;
+  gap: 6px;
+  padding: 0 11px;
+}
+#scrollTracks {
+  overflow-x: auto;
+  margin: 9px -7px 0;
+  padding: 0 7px 4px;
+  scrollbar-width: thin;
+}
+#tracks {
+  position: relative;
+}
+#ruler {
+  position: relative;
+  height: 26px;
+  user-select: none;
+}
+#ruler span {
+  position: absolute;
+  font-size: 10.5px;
+  color: var(--muted);
+  padding-left: 6px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+#ruler span:before {
+  content: '';
+  position: absolute;
+  height: 7px;
+  width: 1px;
+  left: 0;
+  top: 5px;
+  background: #575762;
+}
+#ruler span:empty:before {
+  background: #474753;
+  height: 4px;
+  top: 8px;
+}
+#clips {
+  display: flex;
+}
+#clips button {
+  flex-basis: 0;
+  min-width: 0;
+  height: clamp(70px, 9.6vh, 118px);
+  position: relative;
+  background: var(--control);
+  overflow: hidden;
+  cursor: grab;
+  color: white;
+  border: 2px solid var(--panel);
+  border-radius: 9px;
+  isolation: isolate;
+}
+#clips button[aria-pressed='true'] {
+  border-color: var(--lilac);
+  box-shadow: inset 0 0 0 2px #15121b;
+}
+#clips button.target,
+#clips button:hover {
+  border-color: #eee5ff;
+}
+#clips canvas,
+#clips button:before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -2;
+  object-fit: cover;
+  pointer-events: none;
+}
+#clips button:before {
+  content: '';
+  z-index: -1;
+  background: linear-gradient(#04040d03 36%, #05050ee0);
+}
+#clips span,
+#clips small {
+  position: absolute;
+  pointer-events: none;
+  text-shadow: 0 1px 6px #070716;
+}
+#clips span {
+  bottom: 8px;
+  left: 10px;
+  max-width: calc(100% - 17px);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  font-size: 12px;
+}
+#clips small {
+  top: 7px;
+  right: 7px;
+  background: #06070c99;
+  padding: 2px 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+}
+#wave {
+  width: 100%;
+  height: 38px;
+  background: #312a45;
+  display: block;
+  border-radius: 6px;
+  margin-top: 5px;
+  cursor: crosshair;
+  touch-action: none;
+}
+#playhead {
+  pointer-events: none;
+  position: absolute;
+  bottom: -3px;
+  width: 2px;
+  top: 5px;
+  transform: translateX(-50%);
+  background: #ebdaff;
+  box-shadow: 0 0 3px #08051077;
+}
+#playhead:before {
+  content: '';
+  position: absolute;
+  top: -4px;
+  width: 12px;
+  height: 14px;
+  left: -5px;
+  background: #ebdaff;
+  clip-path: polygon(0 0, 100% 0, 100% 60%, 50% 100%, 0 60%);
+}
+#seekFilm {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 26px;
+  margin: 0;
+}
+#tracks:has(#seekFilm:focus-visible) #ruler {
+  outline: 1px solid var(--lilac);
+}
+#inspector {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#inspector section {
+  padding: 21px 23px 23px;
+}
+#inspector section + section {
+  border-top: 1px solid var(--line);
+}
+#inspector h2 {
+  font-size: 15px;
+}
+#inspector .bar .row {
+  gap: 1px;
+}
+#inspector .divider {
+  margin: 0 6px;
+}
+#shotInfo {
+  gap: 13px;
+  margin: 15px 0;
+}
+#shotInfo canvas {
+  width: 80px;
+  height: 48px;
+  border-radius: 6px;
+}
+#shotInfo div {
+  min-width: 0;
+}
+#shotInfo strong {
+  font-size: 14px;
+  font-weight: 570;
+  display: block;
+}
+#sceneDetails {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 4px;
+}
+#sceneActions {
+  gap: 9px;
+}
+#sceneActions button {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 520;
+  padding: 0 8px;
+  height: 34px;
+  gap: 7px;
+}
+#sceneActions svg {
+  width: 15px;
+}
+#inspector label {
+  font-weight: 520;
+  display: block;
+}
+#inspector section > label {
+  margin: 19px 0 8px;
+}
+#inspector .select {
+  margin-top: 0;
+}
+#seconds {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+}
+#inspector .stepper button {
+  width: 31px;
+}
+#filmBusy {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  animation: appear 0.15s 0.21s backwards;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+#busyText {
+  padding: 13px 18px;
+  gap: 10px;
+  background: #13121bf2;
+  border-radius: 10px;
+}
+#nameFilm button {
+  margin-top: 16px;
+}
+#encoding progress {
+  width: 100%;
+  margin: 20px 0;
+  accent-color: var(--lilac);
+}
+#filmExport {
+  margin-left: 5px;
+}
+@media (max-height: 800px) and (min-width: 761px) {
+  #inspector section {
+    padding: 13px 20px;
+  }
+  #inspector section > label {
+    margin: 13px 0 6px;
+  }
+  #filmHeading {
+    height: 47px;
+  }
+  #transport {
+    height: 56px;
+  }
+  #timeline {
+    padding-top: 9px;
+    padding-bottom: 9px;
+  }
+  #wave {
+    height: 30px;
+  }
+  #shotInfo {
+    margin: 10px 0;
+  }
+}
+@media (max-width: 1020px) {
+  #cinemaPage {
+    grid-template-columns: minmax(0, 1fr) 298px;
+  }
+  #inspector section {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  #updateShot:not([hidden]) ~ #help,
+  #updateShot:not([hidden]) ~ #save {
+    display: none;
+  }
+  #autosave {
+    display: none;
+  }
+  #filmTools .divider {
+    display: none;
+  }
+  nav {
+    gap: 2px;
+  }
+  nav button {
+    padding: 0 10px;
+  }
+}
+@media (max-width: 760px) {
+  .cinema-mode #studio {
+    display: flex;
+  }
+  .cinema-mode #cinema,
+  #filmExport i,
+  #filmOpen span,
+  #updateShot:not([hidden]) ~ * {
+    display: none;
+  }
+  #updateShot:not([hidden]) ~ #export {
+    display: inline-flex;
+  }
+  #filmOpen {
+    padding: 0;
+    width: 32px;
+    height: 32px;
+  }
+  #filmExport,
+  #updateShot {
+    padding: 0 9px;
+    height: 32px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  #cinemaPage {
+    display: block;
+  }
+  #cut {
+    display: block;
+  }
+  #filmHeading {
+    height: 53px;
+  }
+  #rename strong {
+    font-size: 16px;
+  }
+  #frame {
+    height: clamp(190px, 53vw, 44dvh);
+  }
+  #screening:fullscreen #frame {
+    height: auto;
+  }
+  #transport {
+    height: 57px;
+  }
+  #transport .row,
+  #transport .row:last-child {
+    gap: 3px;
+  }
+  #transport #playFilm {
+    width: 33px;
+    height: 33px;
+  }
+  #timecode {
+    font-size: 11px;
+    letter-spacing: 0;
+  }
+  #length {
+    margin-left: 0;
+  }
+  #clips button {
+    height: 64px;
+  }
+  #clips span {
+    font-size: 10px;
+    left: 5px;
+    bottom: 5px;
+  }
+  #clips small {
+    font-size: 9px;
+    right: 3px;
+    top: 3px;
+  }
+  #wave {
+    height: 30px;
+  }
+  #timeline {
+    padding-top: 10px;
+    padding-bottom: 8px;
+  }
+  #inspector {
+    border-top: 1px solid var(--line);
+  }
+  #inspector section {
+    padding: 14px 20px 18px;
+  }
+  #inspector section > label {
+    margin-top: 15px;
+  }
+}
+@media (max-width: 460px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  header {
+    justify-content: space-between;
+  }
+  .tools {
+    margin-left: 0;
+  }
+  nav button {
+    padding: 0;
+    width: 29px;
+  }
+}
+@media (max-width: 359px) {
+  #timecode {
+    display: flex;
+    flex-direction: column;
+  }
+  #filmExport .icon {
+    display: none;
+  }
+}

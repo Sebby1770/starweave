@@ -44,7 +44,15 @@ class SiteBuildTests(unittest.TestCase):
             target = Path(temp)
             build_site.build(target, offline=True)
             sources = build_site.PACKAGE
-            for asset in ("index.html", "app.js", "studio.css"):
+            for asset in (
+                "index.html",
+                "app.js",
+                "studio.css",
+                "cinema.css",
+                "cinema.js",
+                "video.js",
+                "timeline.js",
+            ):
                 self.assertEqual(
                     (target / asset).read_bytes(),
                     (sources / "static" / asset).read_bytes(),
@@ -53,6 +61,11 @@ class SiteBuildTests(unittest.TestCase):
             self.assertIn("StudioAPI", (target / "renderer.js").read_text())
             archive = target / "starweave.zip"
             with zipfile.ZipFile(archive) as package:
+                for asset in ("viewer.txt", "timeline.js"):
+                    self.assertEqual(
+                        package.read("starweave/static/" + asset),
+                        (sources / "static" / asset).read_bytes(),
+                    )
                 for module in sources.glob("*.py"):
                     self.assertEqual(
                         package.read("starweave/" + module.name), module.read_bytes()

@@ -1,3 +1,4 @@
+import { createCinema } from './cinema.js'
 import { icon, decorate } from './icons.js'
 import {
   initial,
@@ -81,14 +82,16 @@ dialog.addEventListener('click', (event) => {
     dialog.close()
 })
 dialog.onclose = () => {
+  if (dialog.open) return
   selection++
   clearTiles(content)
   pressed('library', false)
-  pressed('studio', true)
+  pressed('studio', $('cinemaPage').hidden)
 }
 
 function busy(value) {
-  for (const name of ['save', 'export', 'listen', 'info', 'play']) $(name).disabled = value
+  for (const name of ['save', 'export', 'listen', 'info', 'play', 'cinema', 'updateShot'])
+    $(name).disabled = value
   if (value) $('undo').disabled = $('redo').disabled = true
   $('mat').setAttribute('aria-busy', value)
 }
@@ -219,8 +222,8 @@ function palettes() {
   for (const name of names.slice(0, expanded ? undefined : 6)) {
     const palette = catalog.palettes.find((p) => p.name === name)
     const colors =
-      recipe.style === 'frontier'
-        ? palette.frontier
+      recipe.style !== 'classic'
+        ? palette[recipe.style]
         : [palette.background[0], ...palette.nebula.slice(0, 3), palette.stars[1]]
     const button = document.createElement('button')
     button.className = 'swatch'
@@ -402,7 +405,7 @@ function presets(step = 0) {
       tile(preset, () => {
         change({
           ...preset,
-          layers: catalog.layers.frontier,
+          layers: catalog.layers[preset.style],
           title: null,
           caption: null,
           stamp: false,
@@ -617,7 +620,22 @@ function showLibrary() {
 }
 
 $('library').onclick = showLibrary
+const cinema = createCinema({
+  getPoster: () => result.metadata.recipe,
+  editPoster: async (shot) => {
+    const ready = await api('render', shot)
+    endCompare()
+    tab(false)
+    change(ready.metadata.recipe, { ready })
+  },
+  stopAudio,
+  modal,
+  action,
+  report,
+  alertUser,
+})
 $('studio').onclick = () => {
+  cinema.leave()
   tab(false)
   $('stage').scrollIntoView({ block: 'nearest' })
 }
@@ -734,6 +752,7 @@ $('help').onclick = () => {
       <li><strong>Design</strong> <br>Change the scene, palette or variant. Set a custom print size under Canvas.</li>
       <li><strong>Layers</strong><br>Move layers or hide them. Some Classic layers appear only for seeds with the corresponding feature.</li>
       <li><strong>Library</strong><br>Save an image, change your design, then compare from the library. Drag the divider to see each version.</li>
+      <li><strong>Cinema</strong><br>Play the sample film or start a new one with your poster. Select a shot to edit its motion, text or timing. Click the waveform to seek.</li>
       <li><strong>Shortcuts</strong><br>R for a random seed, F for fullscreen, ⌘/Ctrl Z to undo, ⌘/Ctrl S to save.</li>
     </ul><p><a href="https://github.com/Sebby1770/starweave" target="_blank" rel="noopener noreferrer">Starweave on GitHub ↗</a></p>`,
   )
@@ -743,7 +762,7 @@ $('help').onclick = () => {
 }
 
 document.addEventListener('keydown', (event) => {
-  if (dialog.open || !result) return
+  if (dialog.open || !result || !$('cinemaPage').hidden) return
   const key = event.key.toLowerCase()
   const editing = event.target.matches('input,select')
   if (event.ctrlKey || event.metaKey) {
@@ -793,7 +812,14 @@ async function start() {
     $('controls').inert = false
     $('help').disabled = false
     $('layers').disabled = $('library').disabled = $('dimensions').disabled = false
-    window.addEventListener('hashchange', openLink)
+    window.addEventListener('hashchange', () => {
+      if (location.hash === '#cinema') $('cinema').click()
+      else if (location.hash.startsWith('#recipe=')) {
+        cinema.leave()
+        openLink()
+      }
+    })
+    if (location.hash === '#cinema') $('cinema').click()
     presets()
   } catch (error) {
     $('loading').innerHTML =
