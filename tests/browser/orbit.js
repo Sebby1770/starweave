@@ -155,6 +155,8 @@ async function checkPlayer(file, project) {
     assert.equal(await player.locator('#clock').innerText(), '0:04 / 0:04')
   } finally {
     await player.close()
+    // The local editor still needs loopback access after testing the file player.
+    if (!process.env.STUDIO_STATIC) await context.setOffline(false)
     await rm(folder, { recursive: true, force: true })
   }
 }
