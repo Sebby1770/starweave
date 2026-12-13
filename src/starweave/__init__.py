@@ -7,6 +7,7 @@ A seed phrase expands into a :class:`~starweave.world.World`, which a stack of
 __version__ = "2.0.0"
 
 from .catalogue import catalogue_html, recent, record_render
+from .film import normalize_project, render_film
 from .noise import value_noise
 from .options import RenderOptions, parse_print, parse_wallpaper
 from .recipe import normalize_recipe, recipe_from_svg, render_recipe, style_layers, verify_svg
@@ -19,6 +20,8 @@ from .zine import render_zine
 
 __all__ = [
     "render_poster",
+    "normalize_project",
+    "render_film",
     "recipe_from_svg",
     "render_recipe",
     "verify_svg",

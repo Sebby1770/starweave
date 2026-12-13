@@ -10,17 +10,27 @@ from typing import Any
 from xml.etree import ElementTree
 
 from . import __version__
+from .film import FORMATS, normalize_project, render_film, render_planes, shot_recipe
 from .frontier import COLORS
+from .metropolis import COLORS as CITY_COLORS
+from .tidal import COLORS as TIDAL_COLORS
 from .palette import PALETTES
-from .recipe import normalize_recipe, render_recipe, style_layers
+from .recipe import STYLES, normalize_recipe, render_recipe, style_layers
 from .render_cache import CacheBusy, RenderCache
 from .sonify import sonify
 from .themes import apply_theme, get_theme
-from .validate import parse_json
+from .validate import MAX_METADATA_BYTES, parse_json
 from .world import World
 
 MAX_BODY = 16 * 1024
 JSON = "application/json; charset=utf-8"
+
+
+_POST_PATHS = {"/api/audio", "/api/render", "/api/planes", "/api/project", "/api/film"}
+
+
+def body_limit(path: str) -> int:
+    return MAX_METADATA_BYTES if path in ("/api/project", "/api/film") else MAX_BODY
 
 
 def json_bytes(data: object) -> bytes:
@@ -32,12 +42,17 @@ def _catalog() -> bytes:
         {
             "version": __version__,
             "palettes": [
-                {**asdict(palette), "frontier": COLORS[palette.name]}
+                {
+                    **asdict(palette),
+                    "frontier": COLORS[palette.name],
+                    "tidal": TIDAL_COLORS[palette.name],
+                    "metropolis": CITY_COLORS[palette.name],
+                }
                 for palette in PALETTES.values()
             ],
+            "formats": FORMATS,
             "layers": {
-                style: [layer.name for layer in style_layers(style)]
-                for style in ("frontier", "classic")
+                style: [layer.name for layer in style_layers(style)] for style in STYLES
             },
         }
     )
@@ -88,9 +103,9 @@ class StudioAPI:
                     return 200, JSON, self.catalog, None
                 if path == "/api/stats":
                     return 200, JSON, json_bytes(self.cache.stats()), None
-                if path in ("/api/audio", "/api/render"):
-                    raise RequestError(405, "Use POST with a JSON recipe.")
-            elif path in ("/api/audio", "/api/render"):
+                if path in _POST_PATHS:
+                    raise RequestError(405, "Use POST with a JSON body.")
+            elif path in _POST_PATHS:
                 return self._post(path, body)
             raise RequestError(404, "Unknown Studio endpoint.")
         except RequestError as exc:
@@ -98,9 +113,11 @@ class StudioAPI:
         except CacheBusy as exc:
             return 503, JSON, json_bytes({"error": str(exc)}), None
 
-    def _post(self, path: str, body: str) -> tuple[int, str, bytes, str]:
-        if len(body.encode("utf-8")) > MAX_BODY:
-            raise RequestError(413, "Request too large. Maximum 16 KiB.")
+    def _post(self, path: str, body: str) -> tuple[int, str, bytes, str | None]:
+        if len(body.encode("utf-8")) > body_limit(path):
+            raise RequestError(
+                413, f"Request too large. Maximum {body_limit(path) // 1024} KiB."
+            )
         try:
             data = parse_json(body)
         except ValueError as exc:
@@ -109,6 +126,8 @@ class StudioAPI:
             ) from exc
         if not isinstance(data, dict):
             raise RequestError(400, "Expected a JSON object.")
+        if path in ("/api/film", "/api/project", "/api/planes"):
+            return self._cinema(path, data)
         audio = path == "/api/audio"
         seconds = data.pop("seconds", 12) if audio else None
         if audio and (type(seconds) is not int or not 1 <= seconds <= 30):
@@ -127,3 +146,28 @@ class StudioAPI:
             key, lambda: _audio(recipe, seconds) if audio else _render(recipe)
         )
         return 200, "audio/wav" if audio else JSON, result, status
+
+    def _cinema(
+        self, path: str, data: dict[str, Any]
+    ) -> tuple[int, str, bytes, str | None]:
+        try:
+            if path == "/api/planes":
+                if data.keys() != {"format", "recipe"}:
+                    raise ValueError("expected format and recipe")
+                inputs = shot_recipe(data["recipe"], data["format"])
+            else:
+                inputs = normalize_project(data)
+                if path == "/api/project":
+                    return 200, JSON, json_bytes(inputs), None
+        except ValueError as exc:
+            raise RequestError(400, str(exc)) from exc
+
+        def produce() -> bytes:
+            if path == "/api/film":
+                return render_film(inputs).encode("utf-8")
+            return json_bytes(render_planes(inputs))
+
+        key = hashlib.sha256(json_bytes([path, inputs])).digest()
+        result, status = self.cache.get_or_compute(key, produce)
+        mime = "text/html; charset=utf-8" if path == "/api/film" else JSON
+        return 200, mime, result, status

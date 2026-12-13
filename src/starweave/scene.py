@@ -58,6 +58,8 @@ def build_document(
     world: World,
     opts: RenderOptions,
     layers: tuple[Layer, ...] = DEFAULT_LAYERS,
+    *,
+    spans: list[tuple[str, int, int]] | None = None,
 ) -> SvgDoc:
     label = f"{world.seed} star poster"
     doc = SvgDoc(opts.width, opts.height, label, _uid(world, opts))
@@ -67,7 +69,10 @@ def build_document(
     doc.shared["fingerprint"] = mark
     for layer in layers:
         if layer.applies(world):
+            start = len(doc.body)
             layer.build(world, doc, opts)
+            if spans is not None and start < len(doc.body):
+                spans.append((layer.name, start, len(doc.body)))
     doc.metadata = {
         "generator": f"starweave {__version__}",
         "size": [opts.width, opts.height],

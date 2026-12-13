@@ -12,7 +12,7 @@ from importlib.resources import files
 from socket import socket
 from typing import Any
 
-from .studio_api import JSON, MAX_BODY, RequestError, StudioAPI, json_bytes
+from .studio_api import JSON, MAX_BODY as MAX_BODY, RequestError, StudioAPI, body_limit, json_bytes
 
 DEFAULT_PORT = 8741
 _ASSETS = {
@@ -72,7 +72,7 @@ class _Handler(BaseHTTPRequestHandler):
         if origins and origins != [origin.removesuffix(":80")]:
             raise RequestError(403, "Cross-origin requests are disabled.")
 
-    def _read_json(self) -> str:
+    def _read_json(self, path: str) -> str:
         if self.headers.get_content_type() != "application/json":
             raise RequestError(415, "Expected application/json.")
         sizes = self.headers.get_all("Content-Length", [])
@@ -80,8 +80,8 @@ class _Handler(BaseHTTPRequestHandler):
             raise RequestError(411, "Send a single Content-Length header.")
         if not re.fullmatch("[0-9]+", sizes[0]):
             raise RequestError(400, "Invalid Content-Length.")
-        if len(sizes[0]) > 10 or int(sizes[0]) > MAX_BODY:
-            raise RequestError(413, "Request too large. Maximum 16 KiB.")
+        if len(sizes[0]) > 10 or int(sizes[0]) > body_limit(path):
+            raise RequestError(413, f"Request too large. Maximum {body_limit(path)//1024} KiB.")
         try:
             raw = self.rfile.read(int(sizes[0]))
         except TimeoutError as exc:
@@ -117,7 +117,7 @@ class _Handler(BaseHTTPRequestHandler):
             self._check_origin()
             path = self.path.partition("?")[0]
             if path.startswith("/api/"):
-                body = self._read_json() if self.command == "POST" else None
+                body = self._read_json(path) if self.command == "POST" else None
                 self._send(*self.server.api.request(path, body))
             elif self.command == "POST":
                 raise RequestError(404, "Unknown Studio endpoint.")

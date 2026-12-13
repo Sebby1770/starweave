@@ -81,7 +81,7 @@ class StudioTests(unittest.TestCase):
         )
         for palette in data["palettes"]:
             self.assertTrue(palette["frontier"])
-        self.assertEqual(set(data["layers"]), {"frontier", "classic"})
+        self.assertEqual(set(data["layers"]), {"frontier", "classic", "tidal", "metropolis"})
         for layers in data["layers"].values():
             self.assertTrue(layers)
             self.assertEqual(len(layers), len(set(layers)))

@@ -118,8 +118,15 @@ def build(site: Path, offline: bool) -> None:
     shutil.copyfile(ROOT / "LICENSE", site / "LICENSE.txt")
     # Stable timestamps and ordering keep rebuilds independent of checkout time.
     with zipfile.ZipFile(site / "starweave.zip", "w") as archive:
-        for source in sorted(PACKAGE.glob("*.py")):
-            info = zipfile.ZipInfo("starweave/" + source.name)
+        sources = [
+            *PACKAGE.glob("*.py"),
+            PACKAGE / "static" / "timeline.js",
+            PACKAGE / "static" / "viewer.txt",
+        ]
+        for source in sorted(sources):
+            info = zipfile.ZipInfo(
+                "starweave/" + source.relative_to(PACKAGE).as_posix()
+            )
             archive.writestr(
                 info, source.read_bytes(), compress_type=zipfile.ZIP_DEFLATED
             )
