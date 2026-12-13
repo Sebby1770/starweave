@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'">
+<title><!--TITLE--> · Starweave Orbit</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#070915;color:#f5f3ff;font:14px system-ui,sans-serif}
+main,canvas{width:100%;height:100%}
+main{position:fixed;inset:0;touch-action:none;cursor:grab}
+main:active{cursor:grabbing}
+header,footer,#stops,#strip{display:flex;align-items:center;gap:10px}
+header{position:absolute;top:0;left:0;right:0;justify-content:space-between;padding:clamp(14px,3vw,40px);pointer-events:none}
+h1{margin:5px 0;font-size:clamp(22px,3vw,42px);overflow-wrap:anywhere;letter-spacing:-.04em}
+small{color:#cdb7ff;font-weight:650;letter-spacing:2px}
+header div{min-width:0;text-shadow:0 1px 12px #000}
+button{color:inherit;background:#20212bc9;border:1px solid #ffffff25;border-radius:10px;font:inherit;cursor:pointer;padding:10px 15px;white-space:nowrap;pointer-events:auto}
+button:hover,button[aria-pressed=true]{background:#393149}
+#play{background:#c4aeff;color:#1c152c;font-weight:650;min-width:108px}
+footer{position:absolute;bottom:clamp(16px,3vw,48px);left:50%;transform:translateX(-50%);width:min(95%,720px);flex-direction:column}
+#strip{width:100%;background:#10121ac9;border:1px solid #ffffff20;padding:9px;border-radius:18px;backdrop-filter:blur(16px)}
+#stops{max-width:100%;padding:4px;overflow:auto}
+#stops button{padding:7px 12px;font-size:13px;max-width:220px;text-overflow:ellipsis;overflow:hidden}
+#seek{accent-color:#ccb2ff;flex:1;min-width:30px;cursor:pointer}
+output{font-variant-numeric:tabular-nums}
+#status{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%)}
+[hidden]{display:none!important}
+@media(max-width:560px){#strip{gap:6px}button{padding:9px}#play{min-width:85px}output{font-size:12px}header small{font-size:9px}}
+</style>
+<main tabindex="0" aria-label="Planet. Drag or use arrow keys to rotate. Scroll or use plus and minus keys to zoom."></main>
+<header><div><small>STARWEAVE / ORBIT</small><h1></h1></div><button id="reset" disabled>Reset view</button></header>
+<div id="status" role="status">Generating planet…</div>
+<footer hidden><div id="stops"></div><div id="strip">
+<button id="play">Play flight</button><input id="seek" type="range" aria-label="Flight position" min="0" step=".01" value="0"><output id="clock"></output>
+<button id="sound">Mute</button><button id="spin">Spin</button>
+</div></footer>
+<script type="module">
+/*MODULES*/
+const project=/*PROJECT*/
+const get=id=>document.getElementById(id)
+document.querySelector('h1').textContent=project.seed
+const rounded=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
+const duration=project.seconds*project.waypoints.length
+get('seek').max=duration
+get('sound').hidden=project.score==='silent'
+function update({time,mode,muted}) {
+  get('play').textContent=mode==='flight'?'Pause':time>=duration?'Replay':'Play flight'
+  get('sound').textContent=muted?'Unmute':'Mute'
+  get('spin').setAttribute('aria-pressed',String(mode==='spin'))
+  get('seek').value=time
+  get('clock').textContent=rounded(time)+' / '+rounded(duration)
+  for(const [i,button] of [...get('stops').children].entries()){
+    button.setAttribute('aria-pressed',String(Math.floor(time/project.seconds)%project.waypoints.length===i))
+  }
+}
+try {
+  const flight=createFlight(document.querySelector('main'),{createGlobe,createSoftwareGlobe,score},update)
+  for(const [i,point] of project.waypoints.entries()){
+    const button=document.createElement('button')
+    button.textContent=point.name
+    button.onclick=()=>flight.jump(point,i*project.seconds)
+    get('stops').append(button)
+  }
+  await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+  flight.load(project,generateFields(project.seed,1024))
+  get('play').onclick=flight.play
+  get('seek').oninput=e=>flight.seek(e.target.valueAsNumber)
+  get('sound').onclick=flight.mute
+  get('spin').onclick=flight.spin
+  get('reset').onclick=()=>flight.jump(project.view)
+  get('reset').disabled=false
+  get('status').hidden=true
+  document.querySelector('footer').hidden=false
+  document.addEventListener('visibilitychange',()=>{if(document.hidden) flight.pause()})
+} catch(error) {
+  get('status').textContent='This browser could not draw the planet.'
+  console.error(error)
+}
+</script>
+</html>

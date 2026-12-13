@@ -138,6 +138,10 @@ class _Handler(BaseHTTPRequestHandler):
 class StudioHTTPServer(ThreadingHTTPServer):
     """Loopback only. Bound idle connections separately from active render jobs."""
 
+    # Allow bursts of module requests to queue on a cold browser load.
+    # The semaphore below still bounds the number of active handlers.
+    request_queue_size = 64
+
     def __init__(self, port: int = DEFAULT_PORT, *, max_bytes: int = 32 * 1024 * 1024):
         self.api = StudioAPI(max_bytes)
         self._connections = threading.BoundedSemaphore(16)

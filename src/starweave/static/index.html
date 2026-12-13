@@ -8,6 +8,7 @@
     <link rel="icon" href="./mark.svg" />
     <link rel="stylesheet" href="./studio.css" />
     <link rel="stylesheet" href="./cinema.css" />
+    <link rel="stylesheet" href="./orbit.css" />
     <script type="module" src="./app.js"></script>
   </head>
   <body>
@@ -15,6 +16,7 @@
       <div class="brand"><img src="./mark.svg" alt="" width="34" height="34" />Starweave</div>
       <nav aria-label="Workspace">
         <button id="studio" aria-pressed="true" data-icon="planet">Studio</button>
+        <button id="orbit" aria-pressed="false" disabled data-icon="globe">Orbit</button>
         <button id="cinema" aria-pressed="false" disabled data-icon="film">Cinema</button>
         <button id="library" aria-pressed="false" data-icon="library">Library</button>
       </nav>
@@ -79,6 +81,44 @@
         </button>
         <button id="filmExport" class="primary" data-icon="download">
           Export film<i data-icon="down"></i>
+        </button>
+      </div>
+      <div id="orbitTools" class="tools" hidden>
+        <button
+          class="icon-only"
+          id="planetUndo"
+          data-icon="undo"
+          aria-label="Undo planet change"
+          title="Undo"
+          disabled
+        ></button>
+        <button
+          class="icon-only"
+          id="planetRedo"
+          data-icon="redo"
+          aria-label="Redo planet change"
+          title="Redo"
+          disabled
+        ></button>
+        <span class="divider"></span>
+        <button
+          class="bordered"
+          id="planetOpen"
+          data-icon="upload"
+          aria-label="Open planet"
+          title="Open planet project"
+        >
+          <span>Open</span>
+        </button>
+        <button
+          class="bordered"
+          id="planetShare"
+          data-icon="link"
+          title="Copy planet link"
+          aria-label="Copy planet link"
+        ></button>
+        <button class="primary" id="planetExport" data-icon="download">
+          Export<i data-icon="down"></i>
         </button>
       </div>
     </header>
@@ -301,6 +341,209 @@
         </div>
       </aside>
     </main>
+    <div id="orbitPage" hidden>
+      <section id="planetDesk" aria-label="Planet explorer">
+        <div id="outerSpace">
+          <div
+            id="globeSurface"
+            role="group"
+            tabindex="0"
+            aria-label="Interactive planet. Drag or use arrow keys to rotate, scroll to zoom."
+          ></div>
+          <div id="atlas" hidden>
+            <canvas
+              id="flatMap"
+              width="1536"
+              height="768"
+              tabindex="0"
+              aria-label="Flight path on surface map. Use the arrow keys to explore."
+            ></canvas>
+          </div>
+          <div class="bar" id="spaceTop">
+            <div id="planetHeading">
+              <h2 id="globeTitle">Aurelia</h2>
+              <span id="planetSubtitle"></span>
+            </div>
+            <div class="row">
+              <div class="row glass orbitSwitch">
+                <button id="globeMode" data-icon="globe" aria-pressed="true">Globe</button>
+                <button id="mapMode" data-icon="map" aria-pressed="false">Map</button>
+              </div>
+              <button
+                id="fullOrbit"
+                class="icon-only glass"
+                data-icon="expand"
+                aria-label="Fullscreen planet"
+                title="Fullscreen"
+              ></button>
+            </div>
+          </div>
+          <div id="spaceBottom" class="bar">
+            <span class="row" id="positionReadout" data-icon="reticle"
+              ><span id="position"></span><span id="mapSample" hidden></span
+            ></span>
+            <div
+              id="mapLayers"
+              class="glass row orbitSwitch"
+              role="group"
+              aria-label="Survey layers"
+              hidden
+            >
+              <button data-layer="surface" aria-pressed="true">Surface</button>
+              <button data-layer="height" aria-pressed="false" title="Elevation percentile">
+                Height
+              </button>
+              <button data-layer="moisture" aria-pressed="false" title="Relative moisture">
+                Moisture
+              </button>
+              <button
+                data-layer="lights"
+                aria-pressed="false"
+                title="Night light intensity on land"
+              >
+                Lights
+              </button>
+            </div>
+            <div class="glass row" id="globeNavigation">
+              <button id="orbitSpin" data-icon="spin" aria-pressed="false">Spin</button>
+              <span class="divider"></span>
+              <button
+                class="icon-only"
+                id="planetOut"
+                data-icon="minus"
+                aria-label="Zoom planet out"
+              ></button>
+              <button id="planetScale" title="Reset zoom">100%</button>
+              <button
+                class="icon-only"
+                id="planetIn"
+                data-icon="plus"
+                aria-label="Zoom planet in"
+              ></button>
+              <span class="divider"></span>
+              <button
+                id="planetReset"
+                class="icon-only"
+                data-icon="reset"
+                aria-label="Reset camera"
+                title="Reset camera"
+              ></button>
+            </div>
+            <button
+              id="planetHelp"
+              data-icon="help"
+              class="icon-only"
+              aria-label="Orbit guide"
+              title="Orbit guide"
+            ></button>
+          </div>
+          <div role="status" id="planetWait" class="glass row" data-icon="loader">
+            Forming planet…
+          </div>
+        </div>
+        <section id="route" aria-label="Flight path">
+          <div class="bar" id="routeHeading">
+            <h2 data-icon="route">Flight path <small id="routeSummary"></small></h2>
+            <div class="row">
+              <button
+                id="tripOptions"
+                class="icon-only"
+                data-icon="studio"
+                title="Flight settings"
+                aria-label="Flight settings"
+              ></button>
+              <button id="appendStop" class="bordered" data-icon="plus">Add view</button>
+            </div>
+          </div>
+          <div id="destinations"></div>
+          <div class="row" id="flightTransport">
+            <button
+              id="flightPlay"
+              class="primary"
+              data-icon="play"
+              aria-label="Play flight"
+              title="Play or pause"
+            ></button>
+            <span id="flightTime"></span>
+            <input
+              type="range"
+              id="routeSeek"
+              aria-label="Flight position"
+              min="0"
+              step=".01"
+              value="0"
+            />
+            <span id="flightEnd"></span>
+            <button
+              id="flightMute"
+              class="icon-only"
+              aria-label="Mute flight"
+              title="Mute flight"
+              data-icon="volume"
+            ></button>
+          </div>
+        </section>
+      </section>
+      <aside id="planetPanel" aria-label="Planet settings">
+        <section>
+          <div class="bar">
+            <label for="worldSeed">Planet seed</label
+            ><button
+              class="link"
+              id="usePoster"
+              title="Generate from the current Studio poster"
+              data-icon="planet"
+            >
+              Use Studio seed
+            </button>
+          </div>
+          <div class="row" id="planetSeedRow">
+            <input
+              id="worldSeed"
+              type="text"
+              maxlength="64"
+              placeholder="Name your world"
+              autocomplete="off"
+            />
+            <button
+              class="bordered"
+              id="newWorld"
+              data-icon="dice"
+              aria-label="Random planet"
+              title="Random seed"
+            ></button>
+          </div>
+          <h2>Biome</h2>
+          <div id="biomes" role="group" aria-label="Biome"></div>
+        </section>
+        <section>
+          <div class="bar">
+            <h2>Environment</h2>
+            <button class="link" id="climateReset" data-icon="reset">Reset</button>
+          </div>
+          <div id="sliders"></div>
+          <div class="switches">
+            <label for="planetRings"
+              ><span class="row" data-icon="planet">Planetary rings</span
+              ><input type="checkbox" id="planetRings"
+            /></label>
+          </div>
+        </section>
+        <section id="surveyPanel">
+          <div class="bar">
+            <h2>Surface map</h2>
+            <button class="link" data-icon="expand" id="showAtlas">Explore</button>
+          </div>
+          <button id="miniMap" aria-label="Surface map. Click a location to move the camera.">
+            <canvas id="miniCanvas" width="640" height="320"></canvas>
+          </button>
+          <div class="bar" id="survey">
+            <span id="waterCoverage"></span><span id="landCoverage"></span>
+          </div>
+        </section>
+      </aside>
+    </div>
+    <input id="orbitFile" type="file" accept=".json" hidden />
     <div id="cinemaPage" hidden>
       <section id="cut" aria-label="Film editor">
         <div class="bar" id="filmHeading">

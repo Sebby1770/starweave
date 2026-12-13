@@ -59,7 +59,7 @@ export async function api(path, data, signal) {
     const error = await response.json().catch(() => ({}))
     throw new Error(error.error || 'Studio is unavailable. Please try again.')
   }
-  return path === 'audio' || path === 'film' ? response.blob() : response.json()
+  return ['audio', 'film', 'globe'].includes(path) ? response.blob() : response.json()
 }
 
 export const svgBlob = (svg) => new Blob([svg], { type: 'image/svg+xml;charset=utf-8' })

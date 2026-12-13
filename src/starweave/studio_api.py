@@ -14,6 +14,7 @@ from .film import FORMATS, normalize_project, render_film, render_planes, shot_r
 from .frontier import COLORS
 from .metropolis import COLORS as CITY_COLORS
 from .tidal import COLORS as TIDAL_COLORS
+from .orbit import normalize_orbit, render_orbit
 from .palette import PALETTES
 from .recipe import STYLES, normalize_recipe, render_recipe, style_layers
 from .render_cache import CacheBusy, RenderCache
@@ -26,7 +27,15 @@ MAX_BODY = 16 * 1024
 JSON = "application/json; charset=utf-8"
 
 
-_POST_PATHS = {"/api/audio", "/api/render", "/api/planes", "/api/project", "/api/film"}
+_POST_PATHS = {
+    "/api/audio",
+    "/api/render",
+    "/api/planes",
+    "/api/project",
+    "/api/film",
+    "/api/orbit",
+    "/api/globe",
+}
 
 
 def body_limit(path: str) -> int:
@@ -51,6 +60,7 @@ def _catalog() -> bytes:
                 for palette in PALETTES.values()
             ],
             "formats": FORMATS,
+            "orbit": normalize_orbit({}),
             "layers": {
                 style: [layer.name for layer in style_layers(style)] for style in STYLES
             },
@@ -126,6 +136,19 @@ class StudioAPI:
             ) from exc
         if not isinstance(data, dict):
             raise RequestError(400, "Expected a JSON object.")
+        if path in ("/api/orbit", "/api/globe"):
+            try:
+                project = normalize_orbit(data)
+            except ValueError as exc:
+                raise RequestError(400, str(exc)) from exc
+            if path == "/api/orbit":
+                return 200, JSON, json_bytes(project), None
+            return (
+                200,
+                "text/html; charset=utf-8",
+                render_orbit(project).encode("utf-8"),
+                None,
+            )
         if path in ("/api/film", "/api/project", "/api/planes"):
             return self._cinema(path, data)
         audio = path == "/api/audio"
