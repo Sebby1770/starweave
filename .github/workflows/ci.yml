@@ -52,15 +52,33 @@ jobs:
           python -m pip wheel --no-deps . --wheel-dir dist
           python -m pip install --no-index dist/*.whl
           python -m pip check
-      - name: Check the packaged editor, downloads and CLI replay
+      - name: Install Chromium, FFmpeg and ffprobe
         working-directory: tests/browser
-        env:
-          VERIFY_PYTHON: python
         run: |
           npm ci
           npx playwright install --with-deps chromium
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+      - name: Check the packaged editor, downloads, CLI replay and WebM output
+        working-directory: tests/browser
+        env:
+          VERIFY_PYTHON: python
+          STUDIO_URL: http://127.0.0.1:8741/
+        run: |
           starweave studio &
           server=$!
           trap 'kill "$server"' EXIT
           curl --retry 8 --retry-connrefused --fail --silent http://127.0.0.1:8741/api/catalog > /dev/null
           npm test
+          npm run test:video
+      - name: Test Cinema, all 44 SVG digests and WebM in the offline static bundle
+        env:
+          STUDIO_URL: http://127.0.0.1:8000/site/
+        run: |
+          python scripts/build_site.py
+          python -m http.server 8000 --bind 127.0.0.1 --directory dist &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --retry 8 --retry-connrefused --fail --silent "${STUDIO_URL}video.js" > /dev/null
+          STUDIO_STATIC=1 VERIFY_PYTHON=python npm --prefix tests/browser test
+          npm --prefix tests/browser run test:video

@@ -1,4 +1,4 @@
-// Detect runtime drift across both rendering styles, including the chaotic
+// Detect runtime drift across the rendering styles, including the chaotic
 // attractor cases on verdant and gilded. Run after the browser goes offline.
 import { strict as assert } from 'node:assert'
 import { execFileSync } from 'node:child_process'
@@ -8,7 +8,7 @@ export async function checkParity(page, python) {
     const { request } = await import('./transport.js')
     const { palettes } = await (await request('/api/catalog')).json()
     const results = []
-    for (const style of ['classic', 'frontier']) {
+    for (const style of ['classic', 'frontier', 'tidal', 'metropolis']) {
       for (const [variant, { name: palette }] of palettes.entries()) {
         const params = {
           seed: 'A bright new world',
