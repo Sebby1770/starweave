@@ -41,8 +41,8 @@ def envelope(params: dict) -> str:
 
 
 class RecipeTests(unittest.TestCase):
-    def test_replay_every_option_in_both_styles(self) -> None:
-        for style in ("classic", "frontier"):
+    def test_replay_every_option_in_all_styles(self) -> None:
+        for style in ("classic", "frontier", "tidal", "metropolis"):
             for visible in (True, False):
                 with self.subTest(style=style, visible=visible):
                     svg = render_poster(

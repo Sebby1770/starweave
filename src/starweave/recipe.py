@@ -22,7 +22,7 @@ from .validate import MAX_METADATA_BYTES, parse_json, validate_svg_text
 from .world import World
 
 RECIPE_VERSION = 1
-STYLES = ("classic", "frontier")
+STYLES = ("classic", "frontier", "tidal", "metropolis")
 _DEFAULTS = {
     "version": RECIPE_VERSION,
     "style": "classic",
@@ -44,6 +44,14 @@ def style_layers(style: str) -> tuple[Layer, ...]:
         from .frontier import FRONTIER_LAYERS
 
         return FRONTIER_LAYERS
+    if style == "tidal":
+        from .tidal import TIDAL_LAYERS
+
+        return TIDAL_LAYERS
+    if style == "metropolis":
+        from .metropolis import METROPOLIS_LAYERS
+
+        return METROPOLIS_LAYERS
     raise ValueError(f"style must be one of {', '.join(STYLES)}")
 
 

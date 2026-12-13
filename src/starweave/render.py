@@ -68,7 +68,7 @@ def render_poster(
     ``minify=True`` collapses inter-tag whitespace in the SVG.
     ``caption`` overrides the deterministic epigraph drawn under the title.
     ``sector_stamp=True`` embeds sector ra/dec in metadata (default off).
-    ``style`` selects the default layer stack (classic or frontier).
+    ``style`` selects the default layer stack (classic, frontier, tidal or metropolis).
     Built-in layers and themes embed a complete, versioned replay recipe.
     """
 
