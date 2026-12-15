@@ -367,12 +367,12 @@ export function createOrreryArt(drivers) {
       ctx.restore()
     },
     planet(ctx, x, y, radius, planet, light) {
-      const large = radius > 54
-      const id = planet.biome + ':' + planet.name
-      let sprite = planets.get(id)
-      if (!sprite || (large && !sprite.large)) {
-        sprite = { image: globe(drivers, planet, large), large }
-      }
+      // A 4K export or a sidebar preview must not change the next small
+      // frame. Select the texture by physical pixel size on this canvas.
+      const { a, b } = ctx.getTransform()
+      const large = radius * Math.hypot(a, b) > 54
+      const id = [planet.biome, large, planet.name].join(':')
+      const sprite = planets.get(id) ?? globe(drivers, planet, large)
       planets.delete(id)
       planets.set(id, sprite)
       if (planets.size > 24) planets.delete(planets.keys().next().value)
@@ -388,7 +388,7 @@ export function createOrreryArt(drivers) {
       ctx.save()
       ctx.rotate(light + lightBias - roll)
       const side = radius / 0.37
-      ctx.drawImage(sprite.image, -side * 0.5, -side * 0.5, side, side)
+      ctx.drawImage(sprite, -side * 0.5, -side * 0.5, side, side)
       ctx.restore()
       if (annulus) ctx.drawImage(annulus, 0, 180, 1024, 180, -2 * radius, 0, 4 * radius, h)
       ctx.restore()
