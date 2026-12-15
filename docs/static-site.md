@@ -60,7 +60,13 @@ generator on the main thread. Open [the local Orbit preview](http://127.0.0.1:80
 change a seed and export **Interactive globe**. The downloaded HTML contains
 both renderers and can run offline without the site's Python runtime.
 
-The packaged site is about 13 MiB before HTTP compression, mostly the Python
+[Orrery](orrery.md) generates systems, compiles HTML and exports CSV in the
+Python worker. Browser JavaScript calculates positions and light curves
+during playback. In [the local Orrery preview](http://127.0.0.1:8000/site/#orrery),
+choose **Export → Interactive system**. The saved file contains its own
+simulation and chart code and works without the host or Pyodide.
+
+The packaged site is about 13.5 MiB before HTTP compression, mostly the Python
 runtime. Cold startup and audio synthesis can take longer on mobile devices.
 Enable Brotli or gzip on the host. Each tab maintains its own Python heap
 plus up to 32 MiB of cached responses. After initialization, rendering works
@@ -91,12 +97,14 @@ npx playwright install chromium
 STUDIO_URL=http://127.0.0.1:8000/site/ STUDIO_STATIC=1 VERIFY_PYTHON=python3 npm test
 ```
 
-From the same directory, run the [Orbit browser checks](../tests/browser/orbit.js)
-to exercise editing offline, download a globe and play the exported HTML
-from disk.
+From the same directory, run the [Orbit](../tests/browser/orbit.js) and
+[Orrery](../tests/browser/orrery.js) checks. They exercise offline editing
+and open the exported HTML files from disk. The Orrery check also compares
+the exported CSV samples with the browser simulation.
 
 ```sh
 STUDIO_URL=http://127.0.0.1:8000/site/ STUDIO_STATIC=1 node orbit.js
+STUDIO_URL=http://127.0.0.1:8000/site/ STUDIO_STATIC=1 node orrery.js
 ```
 
 The SVG sample exposed divergent paths in Classic's De Jong attractor.

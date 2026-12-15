@@ -30,6 +30,11 @@ flowchart LR
   Orbit --> Field[Spherical terrain]
   Field --> Globe[WebGL 2 or software globe]
   Globe --> WebM
+  CLI --> System[Orrery project]
+  API --> System
+  System -->|Python| Curve[Light curve CSV]
+  System -->|JavaScript| Chart[Orbit diagram and transit chart]
+  Chart --> WebM
 ```
 
 The [HTTP adapter](../src/starweave/studio.py) serves the bundled application
@@ -39,7 +44,7 @@ and only listens on IPv4 loopback. The static build substitutes a
 result in either case and displays generated SVGs as image blobs.
 
 The native path starts quickly and needs a local Python process. Static
-hosting pays for a roughly 13 MiB runtime and assets before compression.
+hosting pays for a roughly 13.5 MiB runtime and assets before compression.
 The Python worker runs serially in each tab. Superseded previews can leave
 the queue before execution. A running Python calculation finishes even
 when the UI has already discarded the result. See the [build and offline
@@ -160,6 +165,53 @@ same generator, camera and renderers.
   The camera returns to its first waypoint after the final leg. Cloud
   positions advance with elapsed time, so the last frame can differ from
   the first even at the same coordinates.
+
+## Orrery dynamics
+
+[Orrery](orrery.md) keeps the star fixed and solves each orbit independently.
+The [Python generator](../src/starweave/orrery.py) derives separate random
+streams for the star, names and each planet. A full project stores the orbital
+elements explicitly, so an edited system can reopen without regenerating it.
+
+The Python model and [browser model](../src/starweave/static/orrery-math.js)
+both evaluate a requested day directly. For semi-major axis `a` in AU and
+stellar mass `M` in solar masses, the period is `365.25 × √(a³ / M)` days.
+They reduce elapsed time modulo that period, advance the mean anomaly from
+the initial phase and solve Kepler's equation with Newton's method. They
+differentiate the orbit for velocity, then rotate both vectors by periapsis
+and inclination. One AU is 149,597,870.7 km. The solar and Earth radii used
+here are 695,700 km and 6,371 km.
+
+The observer looks from +Y onto the XZ plane, with +Z up. The solver
+minimizes projected separation on the near side. An inclined eccentric orbit
+can reach this minimum away from `x = 0`. When the disks overlap, bisection
+finds first and last contact independently. Two circular segments give the
+blocked area. A small-angle series preserves accuracy during grazing contact.
+The [CSV exporter](../src/starweave/observatory.py) and
+[chart](../src/starweave/static/orrery-plot.js) sample the same time window.
+
+The optional [measurement panel](../src/starweave/static/orrery-observe.js)
+adds seeded Gaussian noise to the ideal light curve. It fits the planet-to-star
+radius ratio by minimizing the sum of squared residuals weighted by inverse
+variance. A grid search locates a promising interval before refinement.
+This matters for grazing passes, where a range of small radii can all predict
+the same flat signal. See [the Cinder example](orrery.md#estimate-a-radius-from-noisy-data).
+
+Run the [numerical checks](../tests/browser/orrery-math.js) from the
+repository root with Node 22 and `python3` available.
+
+```sh
+node tests/browser/orrery-math.js
+node tests/browser/photometry.js
+```
+
+The checks cover analytic circular and elliptical cases, grazing passages
+and misses. They compare period, state, flux and event predictions against
+Python across 126 orbits, including epochs one million days from zero.
+The [photometry checks](../tests/browser/photometry.js) recover known
+radius ratios and check that a flat curve yields no detection.
+The [Python tests](../tests/test_orrery.py) check conservation of
+energy and angular momentum and compare velocities with finite differences.
 
 ## A one-bit difference that moved thousands of points
 

@@ -57,7 +57,7 @@ Path("estuary.wav").write_bytes(post("/api/audio", {**recipe, "seconds": 8}))
 ### GET /api/catalog
 
 Returns the engine `version`, `layers` grouped by style in paint order,
-film `formats` mapped to `[width, height]`, the default `orbit` project and
+film `formats` mapped to `[width, height]`, default `orbit` and `system` projects and
 a `palettes` array. Every palette includes its `name`, `mood` and hex color
 arrays named `frontier`, `tidal`, `metropolis`, `background`, `nebula`, `stars`,
 `planets` and `accent`. The special `auto` selection resolves to a named palette
@@ -209,6 +209,47 @@ planet = json.loads(post("/api/orbit", {"seed": "Cinder", "biome": "volcanic", "
 Path("cinder.json").write_text(json.dumps(planet, indent=2), encoding="utf-8")
 Path("cinder.html").write_bytes(post("/api/globe", planet))
 ```
+
+## Orrery projects
+
+All three endpoints accept the same [system JSON](orrery.md#project-format)
+up to 16 KiB and bypass the response cache. Use the `post` helper above
+to save Solara and inspect the third planet's next pass.
+
+```python
+system = json.loads(post("/api/system", {"seed": "Solara", "selected": 2, "day": 0}))
+Path("solara.json").write_text(json.dumps(system, indent=2), encoding="utf-8")
+Path("solara.html").write_bytes(post("/api/orrery", system))
+Path("aurelia.csv").write_bytes(post("/api/curve", system))
+```
+
+### POST /api/system
+
+Returns the validated project as JSON. Send `{}` for Solara, or provide a
+`seed` to generate a star and six planets. A supplied `planets` array replaces
+the entire list. `selected` indexes that array from zero.
+
+### POST /api/orrery
+
+Returns a UTF-8 `text/html` document with the system, simulation and transit
+charts embedded. Save it as an HTML file for offline viewing.
+
+### POST /api/curve
+
+Returns UTF-8 `text/csv` for the selected planet's next inferior conjunction
+at or after `day`. The 501 evenly spaced samples include closest approach in
+the middle row. The time window scales with projected speed and star size.
+A planet that misses the star produces a flat curve. This endpoint always
+returns the ideal signal. For noisy observations and fitted flux, use
+[Measure → Samples CSV](orrery.md#estimate-a-radius-from-noisy-data).
+
+| Column | Meaning |
+| --- | --- |
+| `day` | Absolute simulation day |
+| `hours_from_mid` | Hours relative to closest approach, negative before it |
+| `x_star_radii`, `z_star_radii` | Projected centre of the planet relative to the star in stellar radii |
+| `relative_flux` | Fraction of the star's unobscured light received, with 1 at full brightness |
+| `drop_ppm` | Light lost in parts per million, `1,000,000 × (1 − relative_flux)` before rounding |
 
 ## Cache and request limits
 
