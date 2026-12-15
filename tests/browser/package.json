@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node smoke.js",
+    "test:planet": "node fields.js && node flight.js && node planet-cpu.js && node mesh.js",
+    "test:orbit": "node orbit.js",
     "test:video": "node video.js"
   },
   "devDependencies": {

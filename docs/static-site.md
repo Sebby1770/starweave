@@ -11,10 +11,10 @@ From the repository root, run the following with Python 3.10 or newer.
 
 ```sh
 python3 scripts/build_site.py
-python3 -m http.server 8000 --bind 127.0.0.1 --directory dist/site
+python3 scripts/preview_site.py
 ```
 
-Visit [the local preview](http://127.0.0.1:8000/). Use HTTP or HTTPS because
+Visit [the local preview](http://127.0.0.1:8000/site/). Use HTTP or HTTPS because
 the browser loads module workers. Upload the **contents** of `dist/site/`
 as a unit, preserving the `runtime/` subdirectory. Configure the host to
 serve `.mjs` and `.js` as JavaScript and `.wasm` as `application/wasm`.
@@ -50,9 +50,15 @@ permissions and environment in its [Pages workflow guide](https://docs.github.co
    rendering, WAV synthesis, caching and validation in both modes. The worker
    passes user input to a fixed Python function as JSON text. The editor sees
    the same response shape as the [HTTP API](api.md).
-4. Requests run serially in one worker per tab. Cancelling a waiting preview
-   removes it from the queue. Cancelling a running preview discards its result
-   while the calculation completes. The UI remains responsive.
+4. API requests run serially in one Python worker per tab. Cancelling a
+   waiting preview removes it from the queue. Cancelling a running preview
+   discards its result while the calculation completes.
+
+[Orbit](orbit.md) uses a separate [JavaScript worker](../src/starweave/static/fields-worker.js)
+to generate terrain. If the worker cannot start, the editor runs the same
+generator on the main thread. Open [the local Orbit preview](http://127.0.0.1:8000/site/#orbit),
+change a seed and export **Interactive globe**. The downloaded HTML contains
+both renderers and can run offline without the site's Python runtime.
 
 The packaged site is about 13 MiB before HTTP compression, mostly the Python
 runtime. Cold startup and audio synthesis can take longer on mobile devices.
@@ -82,10 +88,18 @@ export PYTHONPATH="$PWD/src"
 cd tests/browser
 npm ci
 npx playwright install chromium
-STUDIO_URL=http://127.0.0.1:8000/ STUDIO_STATIC=1 VERIFY_PYTHON=python3 npm test
+STUDIO_URL=http://127.0.0.1:8000/site/ STUDIO_STATIC=1 VERIFY_PYTHON=python3 npm test
 ```
 
-This sample exposed divergent paths in Classic's De Jong attractor.
+From the same directory, run the [Orbit browser checks](../tests/browser/orbit.js)
+to exercise editing offline, download a globe and play the exported HTML
+from disk.
+
+```sh
+STUDIO_URL=http://127.0.0.1:8000/site/ STUDIO_STATIC=1 node orbit.js
+```
+
+The SVG sample exposed divergent paths in Classic's De Jong attractor.
 Rounding differences in platform sine and cosine routines compound over
 thousands of iterations. That layer now uses the same range reduction and
 polynomial on both targets. Some older attractor posters can therefore

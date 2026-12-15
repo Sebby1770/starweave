@@ -49,7 +49,10 @@ function start() {
 
 export async function request(path, data, signal) {
   signal?.throwIfAborted()
-  const body = path === '/api/project' && typeof data === 'string' ? data : JSON.stringify(data)
+  const body =
+    ['/api/project', '/api/orbit'].includes(path) && typeof data === 'string'
+      ? data
+      : JSON.stringify(data)
   if (!worker) start()
   return new Promise((resolve, reject) => {
     const id = nextId++

@@ -8,6 +8,12 @@ All notable changes to Starweave are documented here. The format is based on
 
 ### Added
 
+- Orbit generates five planet biomes from a seed. Inspect elevation, moisture
+  and lights on a map, then arrange up to eight views into a scored flight.
+  Export a standalone globe, WebM, a 4K portrait, a textured GLB, surface
+  and height maps or an editable JSON project.
+- `starweave orbit` validates and compiles an offline globe. The editor and
+  portable viewer share a WebGL 2 renderer with a software fallback.
 - Cinema assembles up to eight poster recipes on a timeline with camera
   motion, cross dissolves, fades, text, a stereo score and waveform seeking.
   Export WebM, offline HTML, project JSON, a frame PNG or a stereo WAV.

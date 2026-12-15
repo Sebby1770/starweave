@@ -5,6 +5,7 @@ Run `starweave --help` or `starweave COMMAND --help` to see the current options.
 
 ```bash
 starweave studio --open
+starweave orbit --project examples/aurelia.json --out aurelia.html
 starweave film examples/afterglow.json --check
 starweave film examples/afterglow.json --out afterglow.html
 starweave --recipe examples/vesper-ridge.json --out local.svg
@@ -23,6 +24,8 @@ layer leaves the decision about whether to paint it with the seed.
 | Flag / command | Meaning |
 | --- | --- |
 | `studio [--open] [--port PORT]` | Open the editor on loopback. Default port 8741. |
+| `orbit [SEED] [--biome NAME] [--sea N] [--out planet.html]` | Build an [interactive planet](orbit.md) from a seed. Defaults to Aurelia. |
+| `orbit --project FILE [--check]` | Load Orbit JSON. Accepts `--biome`, `--sea` and `--out`. Use `--check` to validate without writing. |
 | `film PROJECT [--out film.html] [--check]` | Make an offline HTML player from a [Cinema project](api.md#cinema-projects). Use `--check` for validation only. |
 | `--style NAME` | Select `classic` (default), `frontier`, `tidal` or `metropolis`. |
 | `--recipe FILE` | Render a JSON recipe. |

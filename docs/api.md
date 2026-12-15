@@ -57,10 +57,11 @@ Path("estuary.wav").write_bytes(post("/api/audio", {**recipe, "seconds": 8}))
 ### GET /api/catalog
 
 Returns the engine `version`, `layers` grouped by style in paint order,
-film `formats` mapped to `[width, height]` and a `palettes` array. Every
-palette includes its `name`, `mood` and hex color arrays named `frontier`,
-`tidal`, `metropolis`, `background`, `nebula`, `stars`, `planets` and `accent`.
-The special `auto` selection resolves to a named palette for each seed.
+film `formats` mapped to `[width, height]`, the default `orbit` project and
+a `palettes` array. Every palette includes its `name`, `mood` and hex color
+arrays named `frontier`, `tidal`, `metropolis`, `background`, `nebula`, `stars`,
+`planets` and `accent`. The special `auto` selection resolves to a named palette
+for each seed.
 
 ### POST /api/render
 
@@ -186,6 +187,28 @@ Path("night.html").write_bytes(post("/api/film", project))
 ```
 
 For an encoded movie, use [WebM export](video.md) in Studio.
+
+## Orbit projects
+
+Both endpoints accept the same [Orbit project](orbit.md#project-format)
+as a UTF-8 JSON object up to 16 KiB. Both bypass the response cache.
+
+### POST /api/orbit
+
+Returns the validated JSON project with defaults filled in. Send `{}` for
+Aurelia and its three waypoints.
+
+### POST /api/globe
+
+Returns a standalone interactive player as UTF-8 `text/html`. The browser
+generates the planet when you open the saved file. Use the `post` helper
+above to keep both an editable project and a player.
+
+```python
+planet = json.loads(post("/api/orbit", {"seed": "Cinder", "biome": "volcanic", "sea": 25}))
+Path("cinder.json").write_text(json.dumps(planet, indent=2), encoding="utf-8")
+Path("cinder.html").write_bytes(post("/api/globe", planet))
+```
 
 ## Cache and request limits
 

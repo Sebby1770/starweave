@@ -25,6 +25,11 @@ flowchart LR
   Timeline --> Player[Studio or portable HTML]
   Timeline --> WebM[WebM encoder]
   World --> Audio[WAV synthesizer]
+  API --> Orbit[Orbit project]
+  CLI --> Orbit
+  Orbit --> Field[Spherical terrain]
+  Field --> Globe[WebGL 2 or software globe]
+  Globe --> WebM
 ```
 
 The [HTTP adapter](../src/starweave/studio.py) serves the bundled application
@@ -35,7 +40,7 @@ result in either case and displays generated SVGs as image blobs.
 
 The native path starts quickly and needs a local Python process. Static
 hosting pays for a roughly 13 MiB runtime and assets before compression.
-One worker runs serially in each tab. Superseded preview requests can leave
+The Python worker runs serially in each tab. Superseded previews can leave
 the queue before execution. A running Python calculation finishes even
 when the UI has already discarded the result. See the [build and offline
 checks](static-site.md).
@@ -131,6 +136,30 @@ a new source at the requested offset in the synthesized 48 kHz stereo
 score. Silent playback uses `performance.now()`. [WebM export](video.md)
 uses the same painter and score, sampling at `frame index / fps` even
 when rendering takes longer than a frame.
+
+## Orbit rendering
+
+[Orbit](orbit.md) draws the globe in the browser. Python validates the
+project and packages a portable player. The editor and player share the
+same generator, camera and renderers.
+
+* **Terrain.** The [generator](../src/starweave/static/planet-fields.js)
+  samples 3D noise on a sphere and packs height, moisture, cloud density
+  and settlement lights into one 1024 × 512 RGBA texture. A row's weight
+  is proportional to the cosine of its latitude. Ranking heights by this
+  area makes `sea: 55` submerge roughly 55% of the planet. Changing the
+  water level reuses the same terrain.
+* **Projection.** The [WebGL 2 shader](../src/starweave/static/planet-gl.js)
+  intersects parallel camera rays with a unit sphere and an equatorial
+  ring plane. Tracing a ray from the surface towards the sun locates the
+  ring shadow. The [software renderer](../src/starweave/static/planet-cpu.js)
+  samples the same fields on a fresh canvas if WebGL 2 is unavailable.
+* **Motion.** The [flight controller](../src/starweave/static/planet-flight.js)
+  follows great circles between views and interpolates zoom in logarithmic
+  space. For antipodal points it chooses the arc that starts due east.
+  The camera returns to its first waypoint after the final leg. Cloud
+  positions advance with elapsed time, so the last frame can differ from
+  the first even at the same coordinates.
 
 ## A one-bit difference that moved thousands of points
 

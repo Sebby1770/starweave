@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "seed": "Aurelia",
+  "biome": "ocean",
+  "sea": 55,
+  "clouds": 48,
+  "atmosphere": 65,
+  "light": -48,
+  "tilt": -18,
+  "rings": true,
+  "seconds": 4,
+  "score": "ambient",
+  "view": { "lon": 20, "lat": 18, "zoom": 1 },
+  "waypoints": [
+    { "name": "First light", "lon": 20, "lat": 18, "zoom": 1 },
+    { "name": "Low orbit", "lon": 123, "lat": -12, "zoom": 1.65 },
+    { "name": "Polar pass", "lon": -105, "lat": 32, "zoom": 1.15 }
+  ]
+}

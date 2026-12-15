@@ -1,3 +1,4 @@
+import { createOrbit } from './orbit.js'
 import { createCinema } from './cinema.js'
 import { icon, decorate } from './icons.js'
 import {
@@ -86,11 +87,11 @@ dialog.onclose = () => {
   selection++
   clearTiles(content)
   pressed('library', false)
-  pressed('studio', $('cinemaPage').hidden)
+  pressed('studio', $('cinemaPage').hidden && $('orbitPage').hidden)
 }
 
 function busy(value) {
-  for (const name of ['save', 'export', 'listen', 'info', 'play', 'cinema', 'updateShot'])
+  for (const name of ['save', 'export', 'listen', 'info', 'play', 'cinema', 'orbit', 'updateShot'])
     $(name).disabled = value
   if (value) $('undo').disabled = $('redo').disabled = true
   $('mat').setAttribute('aria-busy', value)
@@ -634,7 +635,22 @@ const cinema = createCinema({
   report,
   alertUser,
 })
+const orbit = createOrbit({
+  getPoster: () => result.metadata.recipe,
+  defaults: () => catalog.orbit,
+  enter: () => {
+    cinema.leave()
+    stopAudio()
+    $('updateShot').hidden = true
+  },
+  modal,
+  action,
+  report,
+  alertUser,
+})
+$('cinema').addEventListener('click', () => orbit.leave(), { capture: true })
 $('studio').onclick = () => {
+  orbit.leave()
   cinema.leave()
   tab(false)
   $('stage').scrollIntoView({ block: 'nearest' })
@@ -762,7 +778,7 @@ $('help').onclick = () => {
 }
 
 document.addEventListener('keydown', (event) => {
-  if (dialog.open || !result || !$('cinemaPage').hidden) return
+  if (dialog.open || !result || !$('cinemaPage').hidden || !$('orbitPage').hidden) return
   const key = event.key.toLowerCase()
   const editing = event.target.matches('input,select')
   if (event.ctrlKey || event.metaKey) {
@@ -812,14 +828,26 @@ async function start() {
     $('controls').inert = false
     $('help').disabled = false
     $('layers').disabled = $('library').disabled = $('dimensions').disabled = false
-    window.addEventListener('hashchange', () => {
+    function routeWorkspace() {
       if (location.hash === '#cinema') $('cinema').click()
-      else if (location.hash.startsWith('#recipe=')) {
+      else if (location.hash === '#orbit') $('orbit').click()
+      else if (location.hash.startsWith('#orbit=')) {
+        try {
+          const data = decodeURIComponent(location.hash.slice(7))
+          if (new TextEncoder().encode(data).length > 16384)
+            throw new Error('Orbit link is too large.')
+          orbit.open(data)
+        } catch (error) {
+          report(error)
+        }
+      } else if (location.hash.startsWith('#recipe=')) {
+        orbit.leave()
         cinema.leave()
         openLink()
       }
-    })
-    if (location.hash === '#cinema') $('cinema').click()
+    }
+    window.addEventListener('hashchange', routeWorkspace)
+    if (!location.hash.startsWith('#recipe=')) routeWorkspace()
     presets()
   } catch (error) {
     $('loading').innerHTML =
