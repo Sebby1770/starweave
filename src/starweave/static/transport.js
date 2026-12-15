@@ -5,7 +5,7 @@ export async function request(path, data, signal) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body:
-      ['/api/project', '/api/orbit'].includes(path) && typeof data === 'string'
+      ['/api/project', '/api/orbit', '/api/system'].includes(path) && typeof data === 'string'
         ? data
         : JSON.stringify(data),
     signal,

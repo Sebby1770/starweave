@@ -1,0 +1,77 @@
+{
+  "day": 0,
+  "mass": 1,
+  "planets": [
+    {
+      "axis": 0.18,
+      "biome": "volcanic",
+      "eccentricity": 0.07,
+      "inclination": 0.9,
+      "name": "Cinder",
+      "periapsis": 0,
+      "phase": 222,
+      "radius": 0.85,
+      "rings": false
+    },
+    {
+      "axis": 0.36,
+      "biome": "forest",
+      "eccentricity": 0.04,
+      "inclination": -0.34,
+      "name": "Viridia",
+      "periapsis": 0,
+      "phase": 28,
+      "radius": 1.65,
+      "rings": false
+    },
+    {
+      "axis": 0.72,
+      "biome": "ocean",
+      "eccentricity": 0.08,
+      "inclination": 0.12,
+      "name": "Aurelia",
+      "periapsis": 0,
+      "phase": 136,
+      "radius": 2.4,
+      "rings": true
+    },
+    {
+      "axis": 1.24,
+      "biome": "desert",
+      "eccentricity": 0.12,
+      "inclination": 0.58,
+      "name": "Saffron",
+      "periapsis": 0,
+      "phase": 311,
+      "radius": 2.8,
+      "rings": false
+    },
+    {
+      "axis": 2.65,
+      "biome": "desert",
+      "eccentricity": 0.05,
+      "inclination": -0.06,
+      "name": "Vesper",
+      "periapsis": 0,
+      "phase": 14,
+      "radius": 9.2,
+      "rings": true
+    },
+    {
+      "axis": 4.75,
+      "biome": "ice",
+      "eccentricity": 0.025,
+      "inclination": 0.02,
+      "name": "Nivalis",
+      "periapsis": 0,
+      "phase": 194,
+      "radius": 5.6,
+      "rings": false
+    }
+  ],
+  "radius": 1,
+  "seed": "Solara",
+  "selected": 2,
+  "star": "gold",
+  "version": 1
+}

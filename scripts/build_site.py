@@ -124,6 +124,10 @@ def build(site: Path, offline: bool) -> None:
             PACKAGE / "static" / "viewer.txt",
             PACKAGE / "static" / "orbit-viewer.txt",
             *(PACKAGE / "static").glob("planet-*.js"),
+            *(PACKAGE / "static").glob("orrery-*.js"),
+            PACKAGE / "static" / "icons.js",
+            PACKAGE / "static" / "studio.css",
+            PACKAGE / "static" / "orrery.css",
         ]
         for source in sorted(sources):
             info = zipfile.ZipInfo(

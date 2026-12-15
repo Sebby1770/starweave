@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./studio.css" />
     <link rel="stylesheet" href="./cinema.css" />
     <link rel="stylesheet" href="./orbit.css" />
+    <link rel="stylesheet" href="./orrery.css" />
     <script type="module" src="./app.js"></script>
   </head>
   <body>
@@ -17,6 +18,7 @@
       <nav aria-label="Workspace">
         <button id="studio" aria-pressed="true" data-icon="planet">Studio</button>
         <button id="orbit" aria-pressed="false" disabled data-icon="globe">Orbit</button>
+        <button id="orrery" aria-pressed="false" disabled data-icon="orrery">Orrery</button>
         <button id="cinema" aria-pressed="false" disabled data-icon="film">Cinema</button>
         <button id="library" aria-pressed="false" data-icon="library">Library</button>
       </nav>
@@ -121,7 +123,47 @@
           Export<i data-icon="down"></i>
         </button>
       </div>
+      <div id="systemTools" class="tools" hidden>
+        <button
+          class="icon-only"
+          id="systemUndo"
+          data-icon="undo"
+          aria-label="Undo system edit"
+          title="Undo"
+          disabled
+        ></button>
+        <button
+          class="icon-only"
+          id="systemRedo"
+          data-icon="redo"
+          aria-label="Redo system edit"
+          title="Redo"
+          disabled
+        ></button>
+        <span class="divider"></span>
+        <button
+          id="systemOpen"
+          class="bordered"
+          aria-label="Open system"
+          title="Open system"
+          data-icon="upload"
+        >
+          <span>Open</span>
+        </button>
+        <input type="file" id="systemFile" accept=".json,application/json" hidden />
+        <button
+          id="systemShare"
+          class="icon-only bordered"
+          data-icon="link"
+          aria-label="Copy system link"
+          title="Copy system link"
+        ></button>
+        <button id="systemExport" class="primary" data-icon="download">
+          Export<i data-icon="down"></i>
+        </button>
+      </div>
     </header>
+    <div id="systemPage" hidden></div>
     <main>
       <section id="workspace" aria-label="Artwork">
         <div id="stage">

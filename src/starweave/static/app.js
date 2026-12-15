@@ -1,3 +1,4 @@
+import { createOrrery } from './orrery.js'
 import { createOrbit } from './orbit.js'
 import { createCinema } from './cinema.js'
 import { icon, decorate } from './icons.js'
@@ -87,11 +88,21 @@ dialog.onclose = () => {
   selection++
   clearTiles(content)
   pressed('library', false)
-  pressed('studio', $('cinemaPage').hidden && $('orbitPage').hidden)
+  pressed('studio', $('cinemaPage').hidden && $('orbitPage').hidden && $('systemPage').hidden)
 }
 
 function busy(value) {
-  for (const name of ['save', 'export', 'listen', 'info', 'play', 'cinema', 'orbit', 'updateShot'])
+  for (const name of [
+    'save',
+    'export',
+    'listen',
+    'info',
+    'play',
+    'cinema',
+    'orbit',
+    'orrery',
+    'updateShot',
+  ])
     $(name).disabled = value
   if (value) $('undo').disabled = $('redo').disabled = true
   $('mat').setAttribute('aria-busy', value)
@@ -635,10 +646,25 @@ const cinema = createCinema({
   report,
   alertUser,
 })
+const orrery = createOrrery({
+  defaults: () => catalog.system,
+  enter: () => {
+    orbit.leave()
+    cinema.leave()
+    stopAudio()
+    $('updateShot').hidden = true
+  },
+  visit: (planet) => orbit.open(planet),
+  modal,
+  action,
+  report,
+  alertUser,
+})
 const orbit = createOrbit({
   getPoster: () => result.metadata.recipe,
   defaults: () => catalog.orbit,
   enter: () => {
+    orrery.leave()
     cinema.leave()
     stopAudio()
     $('updateShot').hidden = true
@@ -648,8 +674,16 @@ const orbit = createOrbit({
   report,
   alertUser,
 })
-$('cinema').addEventListener('click', () => orbit.leave(), { capture: true })
+$('cinema').addEventListener(
+  'click',
+  () => {
+    orrery.leave()
+    orbit.leave()
+  },
+  { capture: true },
+)
 $('studio').onclick = () => {
+  orrery.leave()
   orbit.leave()
   cinema.leave()
   tab(false)
@@ -778,7 +812,14 @@ $('help').onclick = () => {
 }
 
 document.addEventListener('keydown', (event) => {
-  if (dialog.open || !result || !$('cinemaPage').hidden || !$('orbitPage').hidden) return
+  if (
+    dialog.open ||
+    !result ||
+    !$('cinemaPage').hidden ||
+    !$('orbitPage').hidden ||
+    !$('systemPage').hidden
+  )
+    return
   const key = event.key.toLowerCase()
   const editing = event.target.matches('input,select')
   if (event.ctrlKey || event.metaKey) {
@@ -830,7 +871,17 @@ async function start() {
     $('layers').disabled = $('library').disabled = $('dimensions').disabled = false
     function routeWorkspace() {
       if (location.hash === '#cinema') $('cinema').click()
-      else if (location.hash === '#orbit') $('orbit').click()
+      else if (location.hash === '#orrery') $('orrery').click()
+      else if (location.hash.startsWith('#orrery=')) {
+        try {
+          const data = decodeURIComponent(location.hash.slice(8))
+          if (new TextEncoder().encode(data).length > 16384)
+            throw new Error('System link is too large.')
+          orrery.open(data)
+        } catch (error) {
+          report(error)
+        }
+      } else if (location.hash === '#orbit') $('orbit').click()
       else if (location.hash.startsWith('#orbit=')) {
         try {
           const data = decodeURIComponent(location.hash.slice(7))
@@ -841,6 +892,7 @@ async function start() {
           report(error)
         }
       } else if (location.hash.startsWith('#recipe=')) {
+        orrery.leave()
         orbit.leave()
         cinema.leave()
         openLink()

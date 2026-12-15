@@ -50,7 +50,7 @@ function start() {
 export async function request(path, data, signal) {
   signal?.throwIfAborted()
   const body =
-    ['/api/project', '/api/orbit'].includes(path) && typeof data === 'string'
+    ['/api/project', '/api/orbit', '/api/system'].includes(path) && typeof data === 'string'
       ? data
       : JSON.stringify(data)
   if (!worker) start()

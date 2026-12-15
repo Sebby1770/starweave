@@ -5,6 +5,7 @@ Run `starweave --help` or `starweave COMMAND --help` to see the current options.
 
 ```bash
 starweave studio --open
+starweave orrery --project examples/solara.json --planet 3 --out aurelia.csv
 starweave orbit --project examples/aurelia.json --out aurelia.html
 starweave film examples/afterglow.json --check
 starweave film examples/afterglow.json --out afterglow.html
@@ -26,6 +27,8 @@ layer leaves the decision about whether to paint it with the seed.
 | `studio [--open] [--port PORT]` | Open the editor on loopback. Default port 8741. |
 | `orbit [SEED] [--biome NAME] [--sea N] [--out planet.html]` | Build an [interactive planet](orbit.md) from a seed. Defaults to Aurelia. |
 | `orbit --project FILE [--check]` | Load Orbit JSON. Accepts `--biome`, `--sea` and `--out`. Use `--check` to validate without writing. |
+| `orrery [SEED] [--out FILE]` | Build an [interactive system](orrery.md). Defaults to Solara and `system.html`. Choose `.json` for an editable project or `.csv` for a light curve. |
+| `orrery --project FILE [--planet N] [--day D] [--check]` | Load system JSON. Both forms accept a one-based planet number, fractional simulation day and `--out`. Use `--check` to report the period and next passage without writing. |
 | `film PROJECT [--out film.html] [--check]` | Make an offline HTML player from a [Cinema project](api.md#cinema-projects). Use `--check` for validation only. |
 | `--style NAME` | Select `classic` (default), `frontier`, `tidal` or `metropolis`. |
 | `--recipe FILE` | Render a JSON recipe. |

@@ -268,7 +268,7 @@ export function createOrbit({ modal, action, alertUser, report, getPoster, defau
     $('orbitPage').setAttribute('aria-busy', value)
     $('planetPanel').inert = $('route').inert = $('orbitTools').inert = value
     $('outerSpace').inert = value
-    $('cinema').disabled = $('studio').disabled = value
+    $('orrery').disabled = $('cinema').disabled = $('studio').disabled = value
   }
 
   async function load(data, { travel = null, save = true, record = true } = {}) {

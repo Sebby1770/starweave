@@ -1,5 +1,8 @@
 // All glyphs use the same 24-unit grid. Labels live on the interactive element.
 const paths = {
+  orrery:
+    'M14 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM10 2a10 10 0 0 1 12 10m-8 10A10 10 0 0 1 2 12M6 8a2 2 0 1 1 0-4 2 2 0 1 1 0 4ZM20 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0ZM5 15c-8-1 9-10 14-6 4 3-9 8-14 6Z',
+  transit: 'M2 8h5l2 9h6l2-9h5M9 4h6',
   globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2c6 5 6 15 0 20-6-5-6-15 0-20Z',
   map: 'M2 5l7-3 6 3 7-3v17l-7 3-6-3-7 3ZM9 2v17M15 5v17',
   spin: 'M16 13l-4 4 4 4M12 17c6 0 10-2 10-5S18 7 12 7 2 9 2 12q0 3 5 4',

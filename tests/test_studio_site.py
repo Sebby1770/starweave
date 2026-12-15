@@ -44,7 +44,18 @@ class SiteBuildTests(unittest.TestCase):
             target = Path(temp)
             build_site.build(target, offline=True)
             sources = build_site.PACKAGE
+            system_assets = (
+                "icons.js",
+                "orrery.css",
+                "orrery-art.js",
+                "orrery-math.js",
+                "orrery-observe.js",
+                "orrery-plot.js",
+                "orrery-view.js",
+            )
             for asset in (
+                *system_assets,
+                "orrery.js",
                 "index.html",
                 "app.js",
                 "studio.css",
@@ -72,6 +83,8 @@ class SiteBuildTests(unittest.TestCase):
             archive = target / "starweave.zip"
             with zipfile.ZipFile(archive) as package:
                 for asset in (
+                    *system_assets,
+                    "studio.css",
                     "viewer.txt",
                     "timeline.js",
                     "orbit-viewer.txt",

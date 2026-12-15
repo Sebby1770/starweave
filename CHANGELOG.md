@@ -8,6 +8,13 @@ All notable changes to Starweave are documented here. The format is based on
 
 ### Added
 
+- Orrery generates systems of two to eight planets, animates independent
+  Kepler orbits, and lets you open any planet in Orbit. Export a 4K image,
+  WebM video, standalone HTML viewer, JSON project or CSV light curve.
+- Transit mode predicts contact times, displays the light lost during a
+  passage and fits planet radius from noisy synthetic observations.
+- `starweave orrery` and the Python API generate portable systems and
+  sample ideal transit curves using the same model as the browser.
 - Orbit generates five planet biomes from a seed. Inspect elevation, moisture
   and lights on a map, then arrange up to eight views into a scored flight.
   Export a standalone globe, WebM, a 4K portrait, a textured GLB, surface
