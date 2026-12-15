@@ -14,6 +14,8 @@ from .film import FORMATS, normalize_project, render_film, render_planes, shot_r
 from .frontier import COLORS
 from .metropolis import COLORS as CITY_COLORS
 from .tidal import COLORS as TIDAL_COLORS
+from .observatory import light_curve, render_system
+from .orrery import normalize_system
 from .orbit import normalize_orbit, render_orbit
 from .palette import PALETTES
 from .recipe import STYLES, normalize_recipe, render_recipe, style_layers
@@ -35,6 +37,9 @@ _POST_PATHS = {
     "/api/film",
     "/api/orbit",
     "/api/globe",
+    "/api/system",
+    "/api/orrery",
+    "/api/curve",
 }
 
 
@@ -61,6 +66,7 @@ def _catalog() -> bytes:
             ],
             "formats": FORMATS,
             "orbit": normalize_orbit({}),
+            "system": normalize_system({}),
             "layers": {
                 style: [layer.name for layer in style_layers(style)] for style in STYLES
             },
@@ -136,6 +142,21 @@ class StudioAPI:
             ) from exc
         if not isinstance(data, dict):
             raise RequestError(400, "Expected a JSON object.")
+        if path in ("/api/system", "/api/orrery", "/api/curve"):
+            try:
+                system = normalize_system(data)
+            except ValueError as exc:
+                raise RequestError(400, str(exc)) from exc
+            if path == "/api/system":
+                return 200, JSON, json_bytes(system), None
+            if path == "/api/curve":
+                return (
+                    200,
+                    "text/csv; charset=utf-8",
+                    light_curve(system).encode(),
+                    None,
+                )
+            return 200, "text/html; charset=utf-8", render_system(system).encode(), None
         if path in ("/api/orbit", "/api/globe"):
             try:
                 project = normalize_orbit(data)
