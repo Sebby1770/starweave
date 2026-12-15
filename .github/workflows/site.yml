@@ -48,6 +48,7 @@ jobs:
           npx playwright install --with-deps chromium
           npm test
           npm run test:orbit
+          npm run test:orrery
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/site
