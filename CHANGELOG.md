@@ -8,6 +8,12 @@ All notable changes to Starweave are documented here. The format is based on
 
 ### Added
 
+- Survey searches two NASA Kepler Q1 light curves, three simulations and
+  imported CSVs for periodic dips. Inspect individual events, odd and even
+  transits, alternative peaks and predictions on held-out samples.
+- Export a 4K figure, analysis JSON, light curve, event list or periodogram.
+  `starweave survey` builds a self-contained viewer. `--verify` rechecks the
+  browser's declared fits independently in Python.
 - Orrery generates systems of two to eight planets, animates independent
   Kepler orbits, and lets you open any planet in Orbit. Export a 4K image,
   WebM video, standalone HTML viewer, JSON project or CSV light curve.

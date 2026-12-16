@@ -1,11 +1,42 @@
 # Starweave
 
-**Design a star system, then try to detect its planets.** Generate worlds
-from a seed, run their orbits forward and watch a planet pass in front of
-its star. Add noise to the light curve and estimate how large the planet is.
-Explore the terrain in 3D or turn a sequence of illustrated skies into a film.
+**Find a planet in real telescope data, then build a system of your own.**
+Starweave runs a transit search, orbital simulator, 3D planet editor and
+film studio locally. The Python package uses only the standard library.
 
-[**Download the interactive system**](examples/solara.zip?raw=1) · [Run Studio](#run-studio) · [Orrery guide](docs/orrery.md) · [Orbit](#build-a-planet) · [Cinema](#make-a-film) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
+[**Download Survey**](examples/survey.zip?raw=1) · [Run Studio](#run-studio) · [Test the predictions](docs/survey-validation.md) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
+
+![Starweave Survey showing the Kepler-1 observations, a transit fit and the period search](docs/survey.png)
+
+## Recover a planet's period
+
+Unzip the download and open **Survey.html** in a browser. It works offline
+without installing anything. Choose **Timeline** to see 33 days of
+measurements. Switch to **Folded** to line up the dips. The search
+receives only times, brightness and search settings.
+
+| NASA Kepler target | Observations | Best period | Archive period | Difference |
+| --- | ---: | ---: | ---: | ---: |
+| [Kepler-1](https://exoplanetarchive.ipac.caltech.edu/overview/KIC%2011446443) | 1,410 | 2.47148 d | 2.47061 d | 75 seconds |
+| [Kepler-6](https://exoplanetarchive.ipac.caltech.edu/overview/Kepler-6) | 1,405 | 3.23407 d | 3.23470 d | 54 seconds |
+
+**Test predictions** fits the first 65% of each observation window and
+checks the remaining data. Eight of nine predicted crossings had enough
+measurements. All eight showed dips. [See every window and the controls](docs/survey-validation.md)
+or reproduce the experiment with `node scripts/validate_survey.mjs`.
+These are two known transiting systems. A periodic dip alone cannot
+confirm a planet.
+
+Select the target name and try **Two planets**. Mask the strongest dip
+to reveal a second period. Or use **Eclipsing pair** to see how a search
+can pick half the orbital period. Import your own CSV, export a 4K figure
+or check a browser fit independently in Python.
+
+[Survey guide](docs/survey.md) · [Search algorithm](docs/survey-method.md) · [Observations and credits](docs/survey-data.md) · [Example CSV](examples/kepler.csv)
+
+## Design a planetary system
+
+[Download Orrery](examples/solara.zip?raw=1) · [Orrery guide](docs/orrery.md) · [Orbit](#build-a-planet) · [Cinema](#make-a-film)
 
 ![Starweave Orrery displaying Solara's six planets and the orbit of Aurelia](docs/orrery.png)
 
@@ -33,7 +64,7 @@ brightness measurements.
 
 The simulation uses independent two-body orbits. Planet sizes and spacing
 in the diagram are exaggerated for legibility. The transit calculation uses
-the specified radii and distances. All signals are simulated.
+the specified radii and distances. All signals in Orrery are simulated.
 
 ## Run Studio
 
@@ -58,10 +89,13 @@ only the Python standard library. All fonts and interface assets ship in the
 wheel. For static hosting, [build the WebAssembly edition](docs/static-site.md)
 to run the same Python code in a browser worker.
 
-Open [Orrery](http://127.0.0.1:8741/#orrery) in the running editor, or
-generate the offline viewer and ideal light curve directly from a checkout.
+Open [Survey](http://127.0.0.1:8741/#survey) or [Orrery](http://127.0.0.1:8741/#orrery)
+in the running editor. You can also generate portable HTML files and a
+simulated light curve directly from a checkout.
 
 ```sh
+PYTHONPATH=src python3 -m starweave survey --out survey.html
+PYTHONPATH=src python3 -m starweave survey --csv examples/kepler.csv --out blind.html
 PYTHONPATH=src python3 -m starweave orrery --project examples/solara.json --out solara.html
 PYTHONPATH=src python3 -m starweave orrery --project examples/solara.json --planet 3 --out curve.csv
 ```
@@ -199,6 +233,8 @@ contact sheets, morph frames, ASCII art, zines, charts and the SQLite catalogue.
 
 | Question | Implementation |
 | --- | --- |
+| How does Survey search unevenly spaced observations? | A [worker](src/starweave/static/survey-search.js) tracks the rolling median with a Fenwick tree, scans a uniform frequency grid and refines distinct peaks. [Tests](tests/browser/survey-search.js) cover gaps, multiple signals, harmonics and null cases. |
+| Can another implementation check the fit? | The [Python verifier](src/starweave/survey_check.py) rebuilds the rolling median with a segment tree and refits the declared periods. [Offline tests](tests/browser/survey-portable.js) also check rejection of an altered depth. |
 | How do two runtimes agree about a transit? | The [Python model](src/starweave/orrery.py) and [browser solver](src/starweave/static/orrery-math.js) compute position, velocity, disk overlap and contact times. [Parity checks](tests/browser/orrery-math.js) compare 126 orbits. |
 | How is radius inferred? | A [least-squares search](src/starweave/static/orrery-observe.js) receives brightness and projected separation. It compares the fitted model with a flat signal. [Tests](tests/browser/photometry.js) include grazing and invisible planets. |
 | How does terrain wrap at the date line? | The [terrain generator](src/starweave/static/planet-fields.js) samples noise on a sphere and weights elevation by surface area. The [GLB exporter](src/starweave/static/orbit-mesh.js) splits texture coordinates across the seam while sharing normals. |
@@ -228,15 +264,18 @@ VERIFY_PYTHON=python npm test
 npm run test:planet
 npm run test:orbit
 npm run test:dynamics
+npm run test:search
+npm run test:survey
+VERIFY_PYTHON=python npm run test:portable
 npm run test:orrery
 # Additional container and timing checks require ffmpeg and ffprobe.
 npm run test:video
 ```
 
-After changing a module embedded in either portable viewer, regenerate
-the README downloads from the repository root with
-`PYTHONPATH=src python3 scripts/build_orbit_demo.py`. The tests compare the
-archived players with the installed renderers.
+After changing a portable viewer, regenerate its download from the
+repository root with `PYTHONPATH=src python3 scripts/build_survey_demo.py`
+or `PYTHONPATH=src python3 scripts/build_orbit_demo.py`. The tests
+compare the archived players with the installed renderers.
 
 [CI](.github/workflows/ci.yml) tests Python 3.10–3.14 and drives a clean
 wheel through Chromium. The [manual static build](.github/workflows/site.yml)

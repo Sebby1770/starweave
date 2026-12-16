@@ -35,6 +35,13 @@ flowchart LR
   System -->|Python| Curve[Light curve CSV]
   System -->|JavaScript| Chart[Orbit diagram and transit chart]
   Chart --> WebM
+  CLI --> Survey[Portable Survey]
+  Data[Kepler Q1 or CSV] --> Survey
+  Data --> UI
+  UI --> BLS[Transit search worker]
+  Survey --> BLS
+  BLS --> Fit[Analysis JSON]
+  Fit --> Check[Python fit checker]
 ```
 
 The [HTTP adapter](../src/starweave/studio.py) serves the bundled application
@@ -251,3 +258,21 @@ are outside that budget. Locking protects bookkeeping. CPU-bound work
 still competes for interpreter time. The [cache tests](../tests/test_render_cache.py)
 exercise contention, failed producers, limits and eviction. The
 [benchmark](performance.md) separates cold generation from repeated lookup.
+
+## Searching observations in Survey
+
+The [browser worker](../src/starweave/static/survey-view.js) runs separately
+from the rendering engine. A new scan terminates an older job. Only times,
+fluxes and options enter the worker. The application supplies trusted
+function definitions through a blob URL and sends the inputs by structured
+clone. On browsers without worker support it can compute the same result
+on the main thread. Imported CSVs never pass through the local HTTP API.
+
+[The CLI](../src/starweave/survey.py) bundles an allowlist of local modules
+and a hash of the executable script. CSV observations are encoded in a
+separate inert JSON element. An exported HTML viewer carries its inputs.
+The offline browser test uses a fresh, disconnected context to check a
+second search after masking a dip, then sends its JSON to an independent
+[Python implementation](../src/starweave/survey_check.py). The browser
+estimates the periods and Python checks the fits at those periods. See
+[the algorithm](survey-method.md) and [forecast test](survey-validation.md).
