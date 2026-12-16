@@ -422,13 +422,13 @@
   width: 100%;
   border-radius: 8px;
 }
-#survey {
+#orbitCoverage {
   font-size: 11.5px;
   color: #b8b8c7;
   margin-top: 10px;
   font-variant-numeric: tabular-nums;
 }
-#survey span:before {
+#orbitCoverage span:before {
   content: '';
   display: inline-block;
   width: 7px;
@@ -437,7 +437,7 @@
   background: #7ab4f5;
   margin-right: 7px;
 }
-#survey #landCoverage:before {
+#orbitCoverage #landCoverage:before {
   background: #91d8be;
 }
 #waypointEditor label,

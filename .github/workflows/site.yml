@@ -49,6 +49,7 @@ jobs:
           npm test
           npm run test:orbit
           npm run test:orrery
+          npm run test:survey
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/site

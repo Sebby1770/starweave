@@ -1,0 +1,858 @@
+/* Preserve space for the fifth workspace across the editor breakpoints. */
+@media (min-width: 761px) and (max-width: 1280px) {
+  header {
+    gap: 12px;
+    padding-inline: 15px;
+  }
+  nav button {
+    padding: 0 8px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1130px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (min-width: 761px) and (max-width: 964px) {
+  nav button {
+    font-size: 0;
+    gap: 0;
+    padding: 0 10px;
+  }
+}
+@media (max-width: 340px) {
+  nav button {
+    width: 26px;
+  }
+  #export {
+    padding-inline: 7px;
+  }
+  #save {
+    margin-inline: 2px;
+  }
+}
+#surveyPage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(330px, 25.5vw, 392px);
+  min-height: 0;
+  flex: 1;
+  position: relative;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  background: #101117;
+  --soft: #aaadbe;
+  --rim: #2c2d36;
+  --inset: clamp(22px, 2vw, 34px);
+}
+#surveyPage h2 {
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.32px;
+}
+.svPlots {
+  min-width: 0;
+  display: grid;
+  grid-template-rows: minmax(225px, 42fr) minmax(202px, 33fr) minmax(164px, 25fr);
+  min-height: 0;
+  overflow-y: auto;
+}
+.svSky {
+  position: relative;
+  overflow: hidden;
+  background: #070910;
+  isolation: isolate;
+  container-type: size;
+}
+#svStar {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  inset: 0;
+  z-index: -1;
+}
+.svTarget {
+  position: absolute;
+  left: calc(var(--inset) + 8px);
+  top: 43%;
+  transform: translateY(-50%);
+  max-width: 44%;
+  text-shadow: 0 2px 8px #050509;
+}
+#svMission {
+  color: #cfbfdc;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.3px;
+  font-weight: 620;
+}
+#svChoose {
+  margin: 8px 0 6px;
+  color: #fff;
+  gap: 16px;
+  font-size: clamp(30px, 4.6cqw, 64px);
+  letter-spacing: -0.055em;
+  line-height: 1.14;
+  font-weight: 650;
+  max-width: 100%;
+}
+#svName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#svChoose .icon {
+  width: 25px;
+  height: 25px;
+  color: #dcdbe6;
+}
+#svChoose:hover .icon {
+  color: var(--lilac);
+  background: #ffffff18;
+  border-radius: 50%;
+}
+#svSampleCount,
+#svMasked {
+  color: #c4c4d1;
+  font-size: 14px;
+}
+#svMasked {
+  margin-top: 6px;
+  color: #ebd5ff;
+}
+.svIllustration {
+  position: absolute;
+  right: var(--inset);
+  top: 19px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #c5b8b8;
+}
+.svIllustration svg {
+  width: 14px;
+}
+.svPlayback {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  padding: 25px var(--inset) 17px;
+  background: linear-gradient(transparent, #080912ba);
+}
+#svPlay {
+  color: #221536;
+  background: var(--lilac);
+  width: 35px;
+  height: 35px;
+  border-radius: 50%;
+  flex: none;
+}
+#svPlay:hover {
+  background: #d6caff;
+}
+#svPlay svg {
+  width: 18px;
+  height: 18px;
+}
+#svScrub {
+  margin: 0;
+  min-width: 0;
+}
+#svTime {
+  width: 62px;
+  flex: none;
+  text-align: right;
+  color: #e6dfef;
+}
+#svCenter {
+  flex: none;
+  color: #e6dfef;
+}
+.svGraph {
+  min-height: 0;
+  padding: 0 var(--inset) 14px;
+  border-top: 1px solid var(--rim);
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+.svRow,
+.svLegend,
+.svTabs,
+.svEventBar,
+#svCustom,
+.svAction,
+#svStatus {
+  display: flex;
+  align-items: center;
+}
+.svRow {
+  justify-content: space-between;
+  gap: 10px;
+}
+.svGraph > .svRow {
+  min-height: 53px;
+  gap: 18px;
+}
+.svGraph .svRow h2 {
+  flex: none;
+}
+.svLegend,
+#svTrials,
+.svSide .svRow > span {
+  font-size: 12px;
+  color: var(--soft);
+}
+.svLegend {
+  gap: 7px;
+}
+.svLegend i {
+  width: 7px;
+  height: 7px;
+  background: #90d4ff;
+  border-radius: 50%;
+}
+.svLegend i + i {
+  margin-left: 10px;
+  background: #c3a6ff;
+}
+.svLegend:has(+ .svTabs #svSplit[aria-pressed='true']) i + i {
+  background: #ffb874;
+}
+.svTabs,
+#svConfigure {
+  margin-left: auto;
+}
+.svTabs {
+  background: #1f2029;
+  padding: 3px;
+  border-radius: 9px;
+  gap: 1px;
+}
+.svTabs button {
+  padding: 0 12px;
+  font-size: 12px;
+  min-height: 27px;
+  border-radius: 6px;
+}
+.svTabs button[aria-pressed='true'] {
+  color: #e3d7ff;
+  background: #403654;
+}
+.svCanvas {
+  overflow: hidden;
+  position: relative;
+  min-height: 90px;
+  flex: 1;
+}
+.svCanvas canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+.svHint {
+  position: absolute;
+  padding: 6px 9px;
+  background: #282938ef;
+  box-shadow: 0 4px 10px #0003;
+  color: white;
+  font-size: 11px;
+  border: 1px solid #444451;
+  pointer-events: none;
+  border-radius: 6px;
+}
+#svCursor {
+  position: absolute;
+  border-left: 1px dashed #ffb770bd;
+  pointer-events: none;
+}
+#svCursor::before {
+  content: '';
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  left: -3.5px;
+  top: -3px;
+  background: #ffb770;
+  border-radius: 50%;
+}
+.svEventBar {
+  justify-content: center;
+  gap: 10px;
+  color: #d4c6fb;
+  margin-top: -5px;
+  font-size: 12px;
+}
+.svSide {
+  display: block;
+  background: #191a20;
+  min-width: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #464655 transparent;
+  border-color: var(--rim);
+}
+.svSide section {
+  padding: clamp(14px, 2vh, 24px) clamp(19px, 1.8vw, 28px);
+}
+.svSide section + section {
+  border-top: 1px solid var(--rim);
+}
+#svStatus {
+  font-size: 14px;
+  font-weight: 550;
+  color: #c3c3cd;
+  gap: 9px;
+}
+#svStatus::before {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: currentColor;
+  box-shadow: 0 0 0 4px #ffffff09;
+}
+#svStatus.svFound {
+  color: #92e4c0;
+}
+#svStatus.svFound::before {
+  box-shadow: 0 0 0 4px #80e5b511;
+}
+.svSide .icon-only {
+  margin-right: -6px;
+}
+.svFeature {
+  font-size: 18px;
+  color: var(--soft);
+  line-height: 1.13;
+  margin: 7px 0 3px;
+}
+#svPeriod {
+  font-weight: 620;
+  color: white;
+  font-size: clamp(33px, 2.7vw, 42px);
+  letter-spacing: -1.45px;
+}
+.svCaption,
+.svSide dt {
+  color: var(--soft);
+  font-size: 12px;
+}
+.svNumbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px 18px;
+  margin: 21px 0 3px;
+}
+.svNumbers dd {
+  font-size: 16px;
+  font-weight: 580;
+  margin-top: 3px;
+}
+#svCompare {
+  border-radius: 9px;
+  background: #22222d;
+  margin-top: 16px;
+  padding: 8px 13px 12px;
+}
+#svReference {
+  font-weight: 590;
+  color: #d7caff;
+}
+#svDelta {
+  display: block;
+  font-size: 12px;
+  color: #bfbed0;
+}
+#svPeaks {
+  display: grid;
+  gap: 1px;
+  margin: 10px -8px 12px;
+}
+.svPeak {
+  display: grid;
+  grid-template-columns: 85px 1fr 60px;
+  font-size: 12px;
+  padding: 0 9px;
+  min-height: 31px;
+  gap: 10px;
+  text-align: left;
+}
+.svPeak span:last-child {
+  text-align: right;
+}
+.svPeak i {
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #82749d var(--score), #ffffff09 var(--score));
+}
+.svPeak[aria-pressed='true'] {
+  color: #e2d5ff;
+  background: #30293f;
+}
+.svPeak:hover {
+  background: #282831;
+}
+.svPeak[aria-pressed='true'] i {
+  background: linear-gradient(90deg, var(--lilac) var(--score), #ffffff09 var(--score));
+}
+#svCustom {
+  gap: 5px;
+}
+#svCustom button,
+#svCustom input {
+  height: 33px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+.svChecks {
+  margin: 10px 0 16px;
+  font-size: 12px;
+  gap: 9px;
+}
+.svChecks dd {
+  text-align: right;
+}
+#svMask {
+  width: 100%;
+  font-size: 12px;
+  color: #daccff;
+}
+#svNote {
+  font-size: 12px;
+  line-height: 1.55;
+  margin-top: 11px;
+}
+#svContent {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  overflow: auto;
+}
+#svContent form {
+  display: grid;
+  gap: 15px;
+}
+#svContent a {
+  color: var(--lilac);
+}
+#svProblem {
+  color: #ffbbac;
+}
+.svAction {
+  text-align: left;
+  justify-content: flex-start;
+  gap: 15px;
+  border: 1px solid var(--edge);
+  background: var(--control);
+  padding: 12px 15px;
+  color: #ece8ff;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.svAction span {
+  min-width: 0;
+}
+.svAction strong {
+  font-weight: 560;
+}
+.svAction .icon {
+  color: var(--lilac);
+  width: 19px;
+  height: 19px;
+}
+.svAction small {
+  display: block;
+  color: var(--soft);
+  font-size: 12px;
+  margin-top: 3px;
+}
+.svAction:hover {
+  border-color: var(--lilac);
+}
+#svWorking {
+  position: absolute;
+  inset: 0;
+  background: #101117bc;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  color: #d5c3ff;
+}
+.survey-portable .brand span {
+  font-weight: 450;
+  color: #cabbef;
+}
+@container (max-aspect-ratio:2/1) {
+  .svTarget {
+    top: 12px;
+    left: 18px;
+    transform: none;
+    max-width: 86%;
+  }
+  #svChoose {
+    font-size: 22px;
+    gap: 3px;
+    margin: 0;
+  }
+  #svChoose .icon {
+    width: 18px;
+  }
+  #svMission,
+  #svSampleCount,
+  .svIllustration span {
+    font-size: 10px;
+    letter-spacing: 0;
+  }
+  .svIllustration {
+    top: 12px;
+    right: 14px;
+  }
+  #svMasked {
+    font-size: 10px;
+  }
+}
+@media (max-height: 815px) {
+  .svSide section {
+    padding-block: 12px;
+  }
+  .svGraph > .svRow {
+    min-height: 45px;
+  }
+  .svGraph {
+    padding-bottom: 8px;
+  }
+  .svNumbers {
+    gap: 9px;
+    margin-top: 13px;
+  }
+  .svPeak {
+    min-height: 26px;
+  }
+  .svFeature {
+    margin-top: 0;
+  }
+  #svCompare {
+    margin-top: 11px;
+    padding-block: 6px 9px;
+  }
+  .svPlayback {
+    padding-bottom: 10px;
+  }
+}
+@media (max-width: 1100px) {
+  #surveyPage {
+    --inset: 18px;
+  }
+  .svLegend {
+    display: none;
+  }
+  .svGraph > .svRow {
+    gap: 10px;
+  }
+  .svTabs button {
+    font-size: 11px;
+    padding: 0 8px;
+  }
+}
+@media (max-width: 860px) {
+  #surveyPage {
+    display: block;
+  }
+  .svPlots {
+    grid-template-rows: clamp(290px, 44vw, 365px) 260px 207px;
+    overflow: visible;
+  }
+  .survey-mode {
+    height: auto;
+  }
+  .svSide {
+    border-left: 0;
+    border-top: 1px solid var(--rim);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .svSide section + section {
+    border: 0;
+  }
+  .svSide section {
+    padding: 18px;
+  }
+}
+@media (max-width: 760px) {
+  .survey-mode #studio {
+    display: flex;
+  }
+  .survey-mode #survey,
+  #svImport span,
+  #svExport .ico-down {
+    display: none;
+  }
+  #svImport,
+  #svExport {
+    padding: 0 10px;
+    height: 33px;
+  }
+  #surveyTools {
+    gap: 3px;
+  }
+  .svSide {
+    display: block;
+  }
+  .svSide section + section {
+    border-top: 1px solid var(--rim);
+  }
+  #surveyPage {
+    --inset: 13px;
+  }
+  .svPlayback {
+    gap: 8px;
+    padding-bottom: 9px;
+  }
+  .svGraph > .svRow {
+    min-height: 47px;
+  }
+  .svGraph .svRow h2 {
+    font-size: 13px;
+  }
+  .svTabs button {
+    font-size: 11px;
+    padding: 0 6px;
+  }
+  #svTrials {
+    font-size: 10px;
+  }
+  .svSide section {
+    padding: 15px 22px;
+  }
+}
+@media (max-width: 520px) {
+  .svPlots {
+    grid-template-rows: 300px 277px 204px;
+  }
+  .svSky {
+    background: #07080e;
+  }
+  #svStar {
+    top: 34px;
+    height: calc(100% - 45px);
+    mask-image: linear-gradient(transparent, #000 12%);
+  }
+  .svTarget {
+    max-width: 75%;
+    left: 18px;
+    top: 10px;
+    transform: none;
+  }
+  #svName {
+    font-size: 22px;
+  }
+  #svMasked {
+    font-size: 10px;
+  }
+  #svSampleCount {
+    font-size: 10px;
+  }
+  .svIllustration {
+    font-size: 10px;
+  }
+
+  .svGraph > .svRow {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .svTabs {
+    margin-left: 0;
+  }
+  .svGraph:has(.svTabs) > .svRow {
+    min-height: 74px;
+    align-content: center;
+  }
+  .svLegend {
+    display: flex;
+    font-size: 10px;
+    margin-left: auto;
+  }
+  .svTabs {
+    width: 100%;
+  }
+  .svTabs button {
+    flex: 1;
+  }
+  .svEventBar {
+    margin-top: 0;
+  }
+  #svConfigure {
+    font-size: 11px;
+    gap: 4px;
+  }
+}
+@media (max-width: 380px) {
+  #svExport .icon {
+    display: none;
+  }
+  #svTrials {
+    display: none;
+  }
+}
+.survey-portable .brand svg {
+  width: 34px;
+  height: 34px;
+}
+.survey-portable .brand {
+  font-size: 20px;
+  gap: 8px;
+}
+#svForecast {
+  margin-top: 19px;
+  background: #201f30ad;
+  border: 1px solid #ffffff36;
+  border-radius: 8px;
+  color: #e0d6fc;
+  padding: 0 10px 0 13px;
+  min-height: 34px;
+  font-size: 12px;
+  gap: 8px;
+}
+#svForecast:hover {
+  background: #352d49;
+  border-color: #bc9efa;
+}
+#svForecast svg {
+  width: 15px;
+}
+#svModal.svForecastModal {
+  width: min(540px, 94vw);
+}
+#svForecastTable {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+#svForecastTable tr {
+  border-bottom: 1px solid #ffffff0c;
+}
+#svForecastTable td,
+#svForecastTable th {
+  padding: 5px 8px;
+  color: #d3d3e3;
+  text-align: right;
+}
+#svForecastTable th {
+  color: var(--muted);
+  font-weight: 500;
+}
+#svForecastTable :first-child:is(td, th) {
+  text-align: left;
+}
+#svForecastTable td:last-child {
+  width: 43%;
+  background: linear-gradient(to right, #b899ff42 var(--bar), transparent var(--bar));
+}
+#svForecastKey {
+  display: flex;
+  gap: 18px;
+  font-size: 12px;
+}
+#svForecastKey span:before,
+#svForecastTable td:first-child:before {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #c4aaff;
+  margin-right: 7px;
+}
+#svForecastKey span + span:before,
+#svForecastTable .svControl td:first-child:before {
+  background: #90d4ff;
+}
+#svForecastTable .svControl td:last-child {
+  background: linear-gradient(to right, #90d4ff42 var(--bar), transparent var(--bar));
+}
+@container (max-aspect-ratio:2/1) {
+  #svForecast {
+    position: absolute;
+    top: 0;
+    left: calc(100cqw - 173px);
+    margin: 0;
+    font-size: 11px;
+    min-height: 29px;
+  }
+  .svIllustration {
+    top: auto;
+    bottom: 48px;
+  }
+}
+@media (max-width: 520px) {
+  .survey-portable .brand {
+    font-size: 15px;
+    gap: 3px;
+  }
+  .survey-portable .brand svg {
+    width: 24px;
+    height: 24px;
+  }
+  .survey-portable .brand span {
+    display: none;
+  }
+  #svStar {
+    top: 52px;
+    height: calc(100% - 63px);
+  }
+  .svTarget {
+    max-width: calc(100% - 160px);
+  }
+  #svForecast {
+    left: calc(100cqw - 159px);
+  }
+  .svIllustration {
+    font-size: 10px;
+    bottom: 52px;
+  }
+}
+@media (min-width: 861px) and (max-height: 925px) {
+  .svSide section {
+    padding-block: 13px;
+  }
+  .svNumbers {
+    margin-top: 14px;
+    gap: 12px;
+  }
+  #svPeaks {
+    margin-block: 7px;
+  }
+  .svChecks {
+    margin: 8px 0 12px;
+  }
+  #svNote {
+    margin-top: 8px;
+  }
+}
+@media (max-width: 360px) {
+  #svForecastKey {
+    gap: 7px;
+    font-size: 10.5px;
+  }
+  #svMission {
+    font-size: 9px;
+  }
+  .svTarget {
+    max-width: calc(100% - 147px);
+    left: 10px;
+  }
+  #svForecast {
+    left: calc(100cqw - 147px);
+    padding-inline: 9px;
+  }
+  .survey-portable .brand {
+    font-size: 14px;
+  }
+}

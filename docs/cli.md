@@ -5,6 +5,8 @@ Run `starweave --help` or `starweave COMMAND --help` to see the current options.
 
 ```bash
 starweave studio --open
+starweave survey --out survey.html
+starweave survey --csv examples/kepler.csv --out blind.html
 starweave orrery --project examples/solara.json --planet 3 --out aurelia.csv
 starweave orbit --project examples/aurelia.json --out aurelia.html
 starweave film examples/afterglow.json --check
@@ -25,6 +27,8 @@ layer leaves the decision about whether to paint it with the seed.
 | Flag / command | Meaning |
 | --- | --- |
 | `studio [--open] [--port PORT]` | Open the editor on loopback. Default port 8741. |
+| `survey [--csv DATA] [--out survey.html]` | Generate [Survey](survey.md) as a single HTML file. Opening it runs the transit search. A supplied CSV is embedded in the file. |
+| `survey --verify REPORT.json` | Refit declared periods and check the selected events in exported analysis JSON. No network or browser required. |
 | `orbit [SEED] [--biome NAME] [--sea N] [--out planet.html]` | Build an [interactive planet](orbit.md) from a seed. Defaults to Aurelia. |
 | `orbit --project FILE [--check]` | Load Orbit JSON. Accepts `--biome`, `--sea` and `--out`. Use `--check` to validate without writing. |
 | `orrery [SEED] [--out FILE]` | Build an [interactive system](orrery.md). Defaults to Solara and `system.html`. Choose `.json` for an editable project or `.csv` for a light curve. |

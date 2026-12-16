@@ -56,6 +56,11 @@ class SiteBuildTests(unittest.TestCase):
             for asset in (
                 *system_assets,
                 "orrery.js",
+                "survey.js",
+                "survey.css",
+                *(f"survey-{name}.js" for name in (
+                    "data", "export", "forecast", "panel", "plots", "samples", "search", "star", "view"
+                )),
                 "index.html",
                 "app.js",
                 "studio.css",
