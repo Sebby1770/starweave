@@ -89,7 +89,7 @@ export function createCinema({
   function lock(value) {
     busy = value
     $('cut').inert = $('inspector').inert = $('filmTools').inert = value
-    $('orrery').disabled = $('studio').disabled = $('orbit').disabled = value
+    $('survey').disabled = $('orrery').disabled = $('studio').disabled = $('orbit').disabled = value
     $('filmBusy').hidden = !value
     $('cinemaPage').setAttribute('aria-busy', value)
   }

@@ -1,3 +1,4 @@
+import { surveyWorkspace } from './survey.js'
 import { createOrrery } from './orrery.js'
 import { createOrbit } from './orbit.js'
 import { createCinema } from './cinema.js'
@@ -88,7 +89,7 @@ dialog.onclose = () => {
   selection++
   clearTiles(content)
   pressed('library', false)
-  pressed('studio', $('cinemaPage').hidden && $('orbitPage').hidden && $('systemPage').hidden)
+  pressed('studio', $('cinemaPage').hidden && $('orbitPage').hidden && $('systemPage').hidden && $('surveyPage').hidden)
 }
 
 function busy(value) {
@@ -101,6 +102,7 @@ function busy(value) {
     'cinema',
     'orbit',
     'orrery',
+    'survey',
     'updateShot',
   ])
     $(name).disabled = value
@@ -646,9 +648,17 @@ const cinema = createCinema({
   report,
   alertUser,
 })
+const survey = surveyWorkspace(() => {
+  orrery.leave()
+  orbit.leave()
+  cinema.leave()
+  stopAudio()
+  $('updateShot').hidden = true
+})
 const orrery = createOrrery({
   defaults: () => catalog.system,
   enter: () => {
+    survey.leave()
     orbit.leave()
     cinema.leave()
     stopAudio()
@@ -664,6 +674,7 @@ const orbit = createOrbit({
   getPoster: () => result.metadata.recipe,
   defaults: () => catalog.orbit,
   enter: () => {
+    survey.leave()
     orrery.leave()
     cinema.leave()
     stopAudio()
@@ -677,12 +688,14 @@ const orbit = createOrbit({
 $('cinema').addEventListener(
   'click',
   () => {
+    survey.leave()
     orrery.leave()
     orbit.leave()
   },
   { capture: true },
 )
 $('studio').onclick = () => {
+  survey.leave()
   orrery.leave()
   orbit.leave()
   cinema.leave()
@@ -817,7 +830,8 @@ document.addEventListener('keydown', (event) => {
     !result ||
     !$('cinemaPage').hidden ||
     !$('orbitPage').hidden ||
-    !$('systemPage').hidden
+    !$('systemPage').hidden ||
+    !$('surveyPage').hidden
   )
     return
   const key = event.key.toLowerCase()
@@ -871,6 +885,7 @@ async function start() {
     $('layers').disabled = $('library').disabled = $('dimensions').disabled = false
     function routeWorkspace() {
       if (location.hash === '#cinema') $('cinema').click()
+      else if (location.hash === '#survey') $('survey').click()
       else if (location.hash === '#orrery') $('orrery').click()
       else if (location.hash.startsWith('#orrery=')) {
         try {
@@ -892,6 +907,7 @@ async function start() {
           report(error)
         }
       } else if (location.hash.startsWith('#recipe=')) {
+        survey.leave()
         orrery.leave()
         orbit.leave()
         cinema.leave()

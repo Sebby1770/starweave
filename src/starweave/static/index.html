@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="./cinema.css" />
     <link rel="stylesheet" href="./orbit.css" />
     <link rel="stylesheet" href="./orrery.css" />
+    <link rel="stylesheet" href="./survey.css" />
     <script type="module" src="./app.js"></script>
   </head>
   <body>
@@ -19,6 +20,7 @@
         <button id="studio" aria-pressed="true" data-icon="planet">Studio</button>
         <button id="orbit" aria-pressed="false" disabled data-icon="globe">Orbit</button>
         <button id="orrery" aria-pressed="false" disabled data-icon="orrery">Orrery</button>
+        <button id="survey" aria-pressed="false" disabled data-icon="transit">Survey</button>
         <button id="cinema" aria-pressed="false" disabled data-icon="film">Cinema</button>
         <button id="library" aria-pressed="false" data-icon="library">Library</button>
       </nav>
@@ -162,7 +164,9 @@
           Export<i data-icon="down"></i>
         </button>
       </div>
+      <div id="surveyTools" class="tools" hidden></div>
     </header>
+    <div id="surveyPage" hidden></div>
     <div id="systemPage" hidden></div>
     <main>
       <section id="workspace" aria-label="Artwork">
@@ -579,7 +583,7 @@
           <button id="miniMap" aria-label="Surface map. Click a location to move the camera.">
             <canvas id="miniCanvas" width="640" height="320"></canvas>
           </button>
-          <div class="bar" id="survey">
+          <div class="bar" id="orbitCoverage">
             <span id="waterCoverage"></span><span id="landCoverage"></span>
           </div>
         </section>
