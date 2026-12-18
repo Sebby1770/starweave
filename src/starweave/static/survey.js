@@ -22,7 +22,7 @@ export function surveyWorkspace(enter) {
     root.hidden = tools.hidden = !value
     document.body.classList.toggle('survey-mode', value)
   }
-  $('survey').onclick = () => {
+  function open(target) {
     if (!root.hidden) return
     enter()
     visible(true)
@@ -39,10 +39,12 @@ export function surveyWorkspace(enter) {
         dynamics,
         sources: globalThis.SurveyData,
       })
-    view.show()
+    view.show(target)
     window.scrollTo(0, 0)
   }
+  $('survey').onclick = () => open()
   return {
+    open,
     leave() {
       if (root.hidden) return
       view.pause()

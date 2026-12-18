@@ -11,3 +11,5 @@ export async function request(path, data, signal) {
     signal,
   })
 }
+
+export const preloadVoyager = false

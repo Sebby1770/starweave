@@ -107,6 +107,7 @@ def build(site: Path, offline: bool) -> None:
         if asset.is_file() and asset.suffix.lower() in {
             ".html",
             ".js",
+            ".json",
             ".css",
             ".svg",
             ".woff2",

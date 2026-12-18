@@ -560,9 +560,11 @@ export function createSurvey(root, tools, drivers) {
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) pause()
   })
-  function show() {
+  function show(target) {
+    const source = target && sources.find((item) => item.id === target)
     document.title = (state ? state.source.name + ' · ' : '') + 'Starweave Survey'
-    if (state) draw()
+    if (source) scan(source)
+    else if (state) draw()
     else if (!job) scan(currentCSV || choices[0])
   }
   if (drivers.initial) currentCSV = drivers.initial

@@ -5,12 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#141519" />
     <title>Starweave Studio</title>
-    <link rel="icon" href="./mark.svg" />
+    <!-- Keep the tab icon available across offline hash changes. -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox=%220%200%2040%2040%22%20xmlns=%22http://www.w3.org/2000/svg%22%20fill=%22none%22%3E%20%3Cg%20stroke=%22%23c2acff%22%20stroke-width=%222.2%22%20transform=%22rotate%28-40%2020%2020%29%22%3E%20%3Cellipse%20cx=%2220%22%20cy=%2220%22%20rx=%2220%22%20ry=%227%22/%3E%20%3Cellipse%20cx=%2220%22%20cy=%2220%22%20rx=%2220%22%20ry=%227%22%20transform=%22rotate%2860%2020%2020%29%22/%3E%20%3Cellipse%20cx=%2220%22%20cy=%2220%22%20rx=%2220%22%20ry=%227%22%20transform=%22rotate%28120%2020%2020%29%22/%3E%20%3C/g%3E%20%3Cpath%20d=%22M20%2011Q20.8%2019%2029%2020Q20.8%2021%2020%2029Q19%2021%2011%2020Q19%2019%2020%2011%22%20fill=%22%23eee7ff%22/%3E%20%3C/svg%3E" />
     <link rel="stylesheet" href="./studio.css" />
     <link rel="stylesheet" href="./cinema.css" />
     <link rel="stylesheet" href="./orbit.css" />
     <link rel="stylesheet" href="./orrery.css" />
     <link rel="stylesheet" href="./survey.css" />
+    <link rel="stylesheet" href="./voyager.css" />
     <script type="module" src="./app.js"></script>
   </head>
   <body>
@@ -21,6 +23,7 @@
         <button id="orbit" aria-pressed="false" disabled data-icon="globe">Orbit</button>
         <button id="orrery" aria-pressed="false" disabled data-icon="orrery">Orrery</button>
         <button id="survey" aria-pressed="false" disabled data-icon="transit">Survey</button>
+        <button id="voyager" aria-pressed="false" disabled data-icon="spark">Voyager</button>
         <button id="cinema" aria-pressed="false" disabled data-icon="film">Cinema</button>
         <button id="library" aria-pressed="false" data-icon="library">Library</button>
       </nav>
@@ -164,8 +167,10 @@
           Export<i data-icon="down"></i>
         </button>
       </div>
+      <div id="voyagerTools" class="tools" hidden></div>
       <div id="surveyTools" class="tools" hidden></div>
     </header>
+    <div id="voyagerPage" hidden></div>
     <div id="surveyPage" hidden></div>
     <div id="systemPage" hidden></div>
     <main>

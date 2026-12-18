@@ -1,0 +1,962 @@
+/* Allow room for all six workspaces and the library. */
+@media (min-width: 761px) and (max-width: 1440px) {
+  header {
+    gap: 16px;
+    padding-inline: 18px;
+  }
+  nav button {
+    padding-inline: 9px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1270px) {
+  .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  nav button {
+    padding-inline: 7px;
+  }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  nav button {
+    font-size: 0;
+    gap: 0;
+    padding-inline: 9px;
+  }
+}
+@media (max-width: 760px) {
+  .voyager-mode #studio {
+    display: flex;
+  }
+  .voyager-mode #voyager {
+    display: none;
+  }
+  nav {
+    gap: 2px;
+  }
+  nav button {
+    padding: 0;
+  }
+}
+@media (max-width: 560px) {
+  body:not(.voyager-portable) .brand {
+    font-size: 0;
+    gap: 0;
+  }
+}
+@media (max-width: 432px) {
+  nav button {
+    width: 26px;
+  }
+  header {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 382px) {
+  nav button {
+    width: 23px;
+  }
+  nav {
+    gap: 0;
+  }
+  body:not(.voyager-portable) .brand {
+    display: none;
+  }
+}
+.voyager-portable .brand {
+  font-size: 20px;
+  gap: 9px;
+}
+.voyager-portable .brand svg {
+  width: 34px;
+}
+.voyager-portable .brand span {
+  color: var(--lilac);
+  font-weight: 500;
+}
+#voyagerTools {
+  gap: 8px;
+}
+#voyagerTools .bordered {
+  padding: 0 11px;
+  font-size: 12px;
+}
+#vyCount {
+  font-size: 11px;
+  color: var(--lilac);
+  font-weight: 650;
+}
+#voyagerPage {
+  --cyan: #86f3dc;
+  --slate: #a4adc7;
+  --rim: #303343;
+  --bg: #151822;
+  --pad: clamp(18px, 2vw, 36px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(326px, 26vw, 415px);
+  flex: 1;
+  min-height: 0;
+  background: #090d19;
+  font-variant-numeric: tabular-nums;
+}
+.vyWorkspace {
+  display: grid;
+  grid-template-rows: auto minmax(340px, 1fr) auto;
+  overflow: auto;
+  min-width: 0;
+}
+.vyToolbar,
+.vyFilters,
+.vyModes,
+.vyCamera,
+.vyKey > div,
+.vyTimeline,
+.vyYearBox,
+.vyPaging,
+.vyDialogHead,
+.vyNameLine,
+.vyPlotHead,
+#vyLegend,
+#vyExtras,
+.vyActions,
+.vyStop,
+#vyFamily {
+  display: flex;
+  align-items: center;
+}
+.vyToolbar {
+  padding: 13px var(--pad);
+  gap: 8px;
+  justify-content: space-between;
+  background: #11131c;
+  border-bottom: 1px solid var(--rim);
+}
+.vyModes {
+  gap: 2px;
+  padding: 3px;
+  background: #0a0d15;
+  border-radius: 10px;
+  border: 1px solid #272b38;
+}
+.vyModes button {
+  font-size: 12px;
+  min-height: 31px;
+  padding: 0 12px;
+  color: #b3b8cd;
+}
+.vyModes .icon {
+  width: 15px;
+}
+.vyModes button[aria-pressed='true'] {
+  background: #2e3046;
+  color: #e3d5ff;
+  box-shadow: 0 1px 3px #0004;
+}
+.vyFilters {
+  gap: 8px;
+}
+.vySelect {
+  position: relative;
+  min-width: 0;
+}
+.vySelect .icon {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #afb4cf;
+}
+.vySelect select {
+  background: #1d202d;
+  border-color: #343745;
+  font-size: 12px;
+  height: 35px;
+  padding: 0 25px 0 11px;
+}
+#vyRange {
+  width: 116px;
+}
+#vyMethod {
+  width: 149px;
+}
+#vySize {
+  width: 118px;
+}
+.vyStage,
+#vyMapView,
+#vyPlotView,
+#vyListView {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+#vySky,
+#vyPlot {
+  width: 100%;
+  height: 100%;
+  display: block;
+  min-height: 0;
+}
+#vySky {
+  touch-action: none;
+  cursor: grab;
+  outline-offset: -3px;
+}
+.vyHud,
+.vyKey,
+.vyCamera,
+.vyCompass,
+#vyJourney,
+#vyTip {
+  position: absolute;
+}
+.vyHud,
+.vyKey {
+  left: var(--pad);
+  pointer-events: none;
+  text-shadow: 0 2px 5px #030514;
+}
+.vyHud {
+  top: 22px;
+  display: grid;
+  gap: 2px;
+  color: #b7c1df;
+  font-size: 12px;
+}
+#vyTotal {
+  font-size: clamp(20px, 1.8vw, 32px);
+  font-weight: 580;
+  letter-spacing: -0.04em;
+  color: white;
+}
+.vyKey {
+  bottom: 22px;
+  color: #b4bdd6;
+  font-size: 11px;
+}
+.vyKey > div {
+  gap: 8px;
+  margin-top: 5px;
+}
+.vyKey i {
+  width: 86px;
+  height: 5px;
+  border-radius: 9px;
+  background: linear-gradient(90deg, #ff996e, #ffc482, #ffe6a3, #f6f5ec, #b3d7ff, #86adff);
+}
+.vyCamera,
+.vyCompass {
+  right: var(--pad);
+  border: 1px solid #41475e;
+  background: #0b1121de;
+  border-radius: 10px;
+  backdrop-filter: blur(10px);
+  padding: 3px;
+}
+.vyCompass {
+  top: 22px;
+  display: grid;
+  gap: 2px;
+}
+.vyCompass button {
+  color: #ced6f0;
+  width: 32px;
+  height: 33px;
+}
+.vyCompass button:nth-child(2) {
+  border-bottom: 1px solid #34394c;
+  border-radius: 0;
+}
+.vyCamera {
+  bottom: 20px;
+  gap: 4px;
+  color: #c8cde1;
+  font-size: 12px;
+}
+.vyCamera button {
+  padding: 0 10px;
+  color: inherit;
+  gap: 6px;
+}
+.vyCamera button[aria-pressed='true'] {
+  background: #1e3941;
+  color: var(--cyan);
+}
+.vyCamera .icon {
+  width: 15px;
+}
+#vyZoom {
+  padding: 0 10px;
+  font-size: 11px;
+}
+#vyJourney {
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  background: var(--cyan);
+  color: #0e2a2e;
+}
+#vyTip {
+  pointer-events: none;
+  background: #121727ef;
+  border: 1px solid #475069;
+  border-radius: 7px;
+  padding: 7px 11px;
+  font-size: 12px;
+  max-width: 90%;
+  box-shadow: 0 6px 16px #0006;
+}
+.vyTimeline {
+  gap: 32px;
+  border-top: 1px solid var(--rim);
+  padding: 22px var(--pad);
+  background: #121520;
+}
+.vyYearBox {
+  gap: 16px;
+}
+.vyYearBox label,
+.vyDiscovered,
+#vyYears {
+  font-size: 11px;
+  color: var(--slate);
+}
+#vyThrough {
+  font-size: 25px;
+  font-weight: 550;
+  letter-spacing: -1px;
+}
+#vyPlay {
+  background: #d2bcff;
+  color: #211632;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+}
+#vyPlay:hover {
+  background: #e8d9ff;
+}
+.vyChart {
+  flex: 1;
+  min-width: 0;
+}
+.vyGraph {
+  cursor: pointer;
+}
+#vyBars {
+  display: flex;
+  align-items: end;
+  height: 40px;
+  gap: clamp(2px, 0.32vw, 7px);
+  margin-inline: 4px;
+}
+#vyBars i {
+  flex: 1;
+  background: #353949;
+  border-radius: 2px 2px 0 0;
+}
+#vyBars .past {
+  background: #9377d4;
+}
+#vyBars .now {
+  background: #d5bcff;
+}
+#vyYear {
+  display: block;
+  margin: 1px 0 2px;
+}
+#vyYears {
+  height: 16px;
+  position: relative;
+  margin-inline: 7px;
+}
+#vyYears span {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 10px;
+}
+.vyDiscovered {
+  width: 72px;
+}
+.vyDiscovered strong {
+  display: block;
+  color: #d4c0ff;
+  font-size: 18px;
+  font-weight: 550;
+}
+.vySide {
+  background: var(--bg);
+  border-left: 1px solid var(--rim);
+  min-width: 0;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+}
+#vyEmpty {
+  margin: 45px auto;
+  text-align: center;
+}
+#vyEmpty button {
+  margin-top: 25px;
+}
+.vyArt {
+  background:
+    radial-gradient(ellipse at 53% 50%, #253a58 0%, #151d32 44%, transparent 74%),
+    linear-gradient(180deg, #0e1220 55%, var(--bg));
+  position: relative;
+  height: clamp(145px, 25dvh, 300px);
+  display: grid;
+  place-items: center;
+}
+#vyPortrait {
+  display: block;
+  position: absolute;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+}
+.vyArt button {
+  position: absolute;
+  left: 16px;
+  top: calc(50% - 15px);
+  border: 1px solid #3b4051;
+  border-radius: 50%;
+  color: #c4cae0;
+}
+.vyArt #vyNext {
+  left: auto;
+  right: 16px;
+}
+.vyArt small {
+  position: absolute;
+  bottom: 4px;
+  right: var(--pad);
+  font-size: 10px;
+  color: #a5acc6;
+}
+.vyOverview {
+  padding: 14px var(--pad) 0;
+}
+.vyNameLine,
+.vyDialogHead {
+  justify-content: space-between;
+  gap: 8px;
+}
+#vyName {
+  font-size: clamp(23px, 2vw, 36px);
+  letter-spacing: -0.04em;
+  line-height: 1.18;
+  font-weight: 610;
+  overflow-wrap: anywhere;
+}
+#vyInfo {
+  color: var(--slate);
+  flex: none;
+}
+#vySubtitle {
+  color: #b6bfd6;
+  font-size: 13px;
+  margin-top: 7px;
+  white-space: pre-wrap;
+}
+#vyFamily {
+  margin: 18px 0;
+  gap: 5px;
+  min-height: 28px;
+}
+#vyFamily span {
+  margin-right: auto;
+  color: var(--slate);
+  font-size: 12px;
+}
+#vyFamily button {
+  flex: 1 1 auto;
+  max-width: 30px;
+  min-width: 0;
+  min-height: 27px;
+  border: 1px solid #3b3e4d;
+  color: #c1c5d5;
+  background: #202431;
+  font-size: 12px;
+}
+#vyFamily .vyOutside {
+  border-style: dashed;
+  color: #a7aabb;
+}
+#vyFamily button[aria-pressed='true'] {
+  color: #1c142e;
+  background: #ceb6ff;
+  border-color: transparent;
+}
+#vyFacts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px 16px;
+  padding: 20px 0 0;
+  border-top: 1px solid var(--rim);
+  margin: 0;
+}
+#vyFacts dt {
+  color: var(--slate);
+  font-size: 12px;
+}
+#vyFacts dd {
+  margin: 4px 0 0;
+  font-size: 20px;
+  font-weight: 550;
+  letter-spacing: -0.03em;
+}
+#vyFacts dd span {
+  color: #b6beda;
+  font-size: 12px;
+  letter-spacing: 0;
+  font-weight: 480;
+}
+.vyNote {
+  color: #a7b0c6;
+  margin: 16px 0;
+  font-size: 11px;
+}
+.vyActions {
+  gap: 10px;
+}
+.vyActions button {
+  flex: 1;
+  padding: 0 8px;
+  font-size: 12px;
+}
+#vyExtras {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 12px;
+}
+#vyCredit {
+  margin: auto 0 0;
+  padding: 20px 8px;
+  color: var(--slate);
+  font-size: 11px;
+  white-space: normal;
+}
+#vyPlotView {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+}
+.vyPlotHead,
+#vyLegend {
+  gap: 14px;
+  color: #b8c1db;
+  font-size: 12px;
+  padding: 16px var(--pad);
+  flex-wrap: wrap;
+}
+.vyPlotHead {
+  justify-content: space-between;
+  padding-bottom: 0;
+}
+#vyLegend {
+  justify-content: center;
+}
+#vyLegend span::before {
+  content: '';
+  display: inline-block;
+  background: var(--color);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 6px;
+}
+#vyListView {
+  display: flex;
+  flex-direction: column;
+}
+.vyTableWrap,
+.vyCompareWrap {
+  overflow: auto;
+}
+#voyagerPage table {
+  width: 100%;
+  font-size: 12px;
+  white-space: nowrap;
+  text-align: left;
+  border-collapse: collapse;
+}
+#voyagerPage th,
+#voyagerPage td {
+  padding: 7px 13px;
+  border-bottom: 1px solid var(--rim);
+}
+#voyagerPage th {
+  color: #bfc4da;
+  font-weight: 500;
+  background: #181d2a;
+}
+#vyColumns th {
+  position: sticky;
+  top: 0;
+}
+#vyColumns button {
+  color: inherit;
+}
+.vyPaging {
+  gap: 20px;
+  justify-content: center;
+  font-size: 12px;
+  color: var(--slate);
+  padding-block: 9px;
+  margin-top: auto;
+}
+#vyDialog {
+  background: #171b28;
+}
+#vyContent {
+  overflow: auto;
+  margin-top: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 4px;
+}
+#vyContent p,
+#vyContent a {
+  font-size: 13px;
+  line-height: 1.65;
+  color: #c6cbde;
+}
+#vyContent a {
+  color: #ceb6ff;
+}
+#vyContent > * {
+  flex: none;
+}
+#vyContent .bordered {
+  justify-content: flex-start;
+}
+#vyContent .vyActions button {
+  justify-content: center;
+}
+.vyMatch,
+.vyStop button:first-child {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 7px;
+  white-space: normal;
+  color: #ecedfa;
+}
+.vyMatches p {
+  padding: 5px;
+}
+.vyMatch small,
+.vyStop small {
+  margin-left: auto;
+  color: #a9b0c8;
+  white-space: nowrap;
+}
+.vyMatch:hover,
+.vyStop button:first-child:hover {
+  background: #292e42;
+}
+.vyStop {
+  gap: 4px;
+}
+.vyStop .icon-only {
+  flex: none;
+}
+.vyCompareWrap i {
+  background: radial-gradient(circle at 25% 28%, #fff, var(--color) 26%, #172037 71%);
+  margin: auto;
+  border-radius: 50%;
+}
+.vyCompareWrap td {
+  text-align: center;
+}
+.vyCompareWrap tr > *:first-child {
+  position: sticky;
+  left: 0;
+}
+@media (min-width: 861px) and (max-height: 825px) {
+  .vyArt {
+    height: clamp(128px, 22dvh, 182px);
+  }
+  #vyFacts {
+    gap: 11px;
+    padding-top: 14px;
+  }
+  #vyFacts dd {
+    font-size: 18px;
+    margin-top: 1px;
+  }
+  #vyFamily,
+  .vyNote {
+    margin-block: 12px;
+  }
+  #vyCredit {
+    padding: 10px;
+  }
+  .vyOverview {
+    padding-top: 10px;
+  }
+  .vyTimeline {
+    padding-block: 14px;
+  }
+  .vyToolbar {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 1170px) {
+  #voyagerPage {
+    --pad: 18px;
+  }
+  .vyTimeline {
+    gap: 22px;
+  }
+  .vyDiscovered {
+    display: none;
+  }
+  .vyFilters {
+    gap: 5px;
+  }
+  .vyModes button {
+    padding: 0 9px;
+  }
+  .vyModes .icon {
+    display: none;
+  }
+  #vyRange {
+    width: 95px;
+  }
+  #vySize {
+    width: 100px;
+  }
+  #vyMethod {
+    width: 120px;
+  }
+}
+@media (max-width: 980px) {
+  .vyToolbar {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .vyFilters {
+    flex: 1;
+    min-width: min(100%, 340px);
+  }
+  .vyFilters label {
+    flex: 1;
+  }
+  .vyFilters label:nth-child(2) {
+    flex: 1.25;
+  }
+  #vyRange,
+  #vySize,
+  #vyMethod {
+    width: 100%;
+  }
+  .vyKey {
+    bottom: 18px;
+  }
+  #voyagerTools span {
+    display: none;
+  }
+  .vyTimeline {
+    gap: 24px;
+    padding-inline: 20px 30px;
+  }
+}
+@media (max-width: 860px) {
+  body.voyager-mode {
+    height: auto;
+  }
+  #voyagerPage {
+    display: block;
+  }
+  .vyWorkspace {
+    grid-template-rows: auto clamp(390px, 58dvh, 580px) auto;
+  }
+  .vySide {
+    border-left: 0;
+    border-top: 1px solid var(--rim);
+  }
+  #vyDetails {
+    display: grid;
+    grid-template-columns: 40% 60%;
+  }
+  .vyArt {
+    height: 100%;
+    min-height: 160px;
+  }
+  #vyCredit {
+    padding: 12px 0;
+  }
+  .vyTimeline {
+    padding-block: 14px;
+  }
+  .vyOverview {
+    padding-block: 20px 8px;
+  }
+}
+@media (max-width: 680px) {
+  #voyagerTools {
+    gap: 3px;
+  }
+  #voyagerTools button {
+    height: 32px;
+    padding: 0 7px;
+    gap: 3px;
+  }
+  #voyagerPage {
+    --pad: 14px;
+  }
+  .vyToolbar {
+    padding: 9px 10px;
+    gap: 8px;
+  }
+  .vyModes,
+  .vyFilters {
+    width: 100%;
+  }
+  .vyModes button {
+    flex: 1;
+    min-height: 28px;
+  }
+  .vyModes .icon {
+    display: block;
+  }
+  .vyFilters select {
+    padding: 0 21px 0 7px;
+    font-size: 11px;
+    height: 32px;
+  }
+  .vySelect .icon {
+    right: 5px;
+  }
+  .vyFilters .icon-only {
+    width: 27px;
+  }
+  .vyWorkspace {
+    grid-template-rows: auto clamp(345px, 49dvh, 460px) auto;
+  }
+  .vyHud,
+  .vyCompass {
+    top: 14px;
+  }
+  .vyHud {
+    font-size: 11px;
+  }
+  #vyTotal {
+    font-size: 18px;
+  }
+  .vyCompass button {
+    width: 28px;
+    height: 28px;
+  }
+  .vyCamera {
+    bottom: 12px;
+    gap: 0;
+    font-size: 11px;
+  }
+  .vyCamera button {
+    padding: 0 6px;
+    gap: 4px;
+  }
+  #vyZoom {
+    display: none;
+  }
+  .vyKey {
+    font-size: 10px;
+    bottom: 12px;
+  }
+  .vyKey i {
+    width: 53px;
+  }
+  .vyTimeline {
+    padding: 12px 22px 12px 12px;
+    gap: 19px;
+  }
+  #vyBars {
+    height: 27px;
+    gap: 2px;
+  }
+  .vyYearBox {
+    gap: 9px;
+  }
+  #vyThrough {
+    font-size: 19px;
+  }
+  #vyPlay {
+    width: 34px;
+    height: 34px;
+  }
+  #vyYears span:nth-child(even):not(:last-child),
+  #vyYears span:nth-last-child(2) {
+    display: none;
+  }
+  #vyDetails {
+    display: block;
+  }
+  .vyArt {
+    height: 170px;
+  }
+  .vyOverview {
+    padding: 10px 20px;
+  }
+  #vyJourney {
+    top: auto;
+    bottom: 58px;
+  }
+  .vyPlotHead,
+  #vyLegend {
+    padding: 9px 12px;
+    font-size: 11px;
+    gap: 7px;
+  }
+  .vyPlotHead .vySelect {
+    width: 112px;
+  }
+  .vyPlotHead select {
+    padding-left: 7px;
+  }
+  #vyLegend span:before {
+    width: 6px;
+    height: 6px;
+    margin-right: 4px;
+  }
+  .voyager-portable .brand {
+    font-size: 17px;
+    gap: 6px;
+  }
+  .voyager-portable .brand svg {
+    width: 26px;
+  }
+  .voyager-portable .brand span {
+    display: none;
+  }
+  #vyDialog {
+    padding: 14px;
+  }
+}
+@media (max-width: 410px) {
+  #voyagerTools button {
+    padding: 0 6px;
+  }
+  .vyModes .icon {
+    display: none;
+  }
+  #voyagerTools .icon {
+    width: 15px;
+  }
+  #vyCount {
+    font-size: 10px;
+  }
+  .vyFilters select {
+    padding-right: 17px;
+  }
+  .vySelect .icon {
+    right: 3px;
+  }
+}
