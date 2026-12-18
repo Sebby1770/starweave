@@ -50,6 +50,7 @@ jobs:
           npm run test:orbit
           npm run test:orrery
           npm run test:survey
+          npm run test:voyager
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/site

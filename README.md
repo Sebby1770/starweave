@@ -1,14 +1,37 @@
 # Starweave
 
-**Find a planet in real telescope data, then build a system of your own.**
-Starweave runs a transit search, orbital simulator, 3D planet editor and
-film studio locally. The Python package uses only the standard library.
+**Explore 6,460 exoplanets, recover a transit in real telescope data, or design a world of your own.**
 
-[**Download Survey**](examples/survey.zip?raw=1) · [Run Studio](#run-studio) · [Test the predictions](docs/survey-validation.md) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
+[**Download Voyager**](examples/voyager.zip?raw=1) · [Run Studio](#run-studio) · [Search Kepler data](#recover-a-planets-period) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
 
-![Starweave Survey showing the Kepler-1 observations, a transit fit and the period search](docs/survey.png)
+![Voyager centered on the Sun, with the seven planets of TRAPPIST-1 and a discovery timeline](docs/voyager.png)
+
+Unzip the download and open **Voyager.html** in a browser. The map works
+offline with no installation. Its [NASA Exoplanet Archive snapshot](docs/voyager-data.md)
+contains 6,488 planets. Of these, 6,460 have the positions and distances
+needed to put 4,849 host stars on a 3D map. Planet portraits are fictional.
+
+## Start near the Sun
+
+1. **Compare** the seven TRAPPIST-1 planets with Earth. Drag the map
+   to change your viewpoint or select a star to explore its planets.
+2. **Play** the discovery timeline. Within 100 light-years, the catalog
+   grows from one planet in 1995 to 543 in the December 2026 snapshot.
+   Switch to **Plot** to compare detection methods.
+3. Open **Route → Near the Sun → Optimize**. The shortest path through
+   the five selected systems measures 147.42 light-years, down from
+   215.65. Play the tour or export the ordered stops as CSV.
+4. In [Studio](#run-studio), search for **Kepler-6 b** in Voyager.
+   Choose **Test in Survey** to measure its orbital period from the
+   archived brightness readings.
+
+[Voyager walkthrough](docs/voyager.md) · [Query the catalog in Python](docs/voyager-cli.md) · [Rebuild the snapshot](docs/voyager-data.md#verify-or-refresh-the-snapshot)
 
 ## Recover a planet's period
+
+[**Download Survey**](examples/survey.zip?raw=1) · [Test the predictions](docs/survey-validation.md)
+
+![Starweave Survey showing the Kepler-1 observations, a transit fit and the period search](docs/survey.png)
 
 Unzip the download and open **Survey.html** in a browser. It works offline
 without installing anything. Choose **Timeline** to see 33 days of
@@ -89,11 +112,13 @@ only the Python standard library. All fonts and interface assets ship in the
 wheel. For static hosting, [build the WebAssembly edition](docs/static-site.md)
 to run the same Python code in a browser worker.
 
-Open [Survey](http://127.0.0.1:8741/#survey) or [Orrery](http://127.0.0.1:8741/#orrery)
+Open [Voyager](http://127.0.0.1:8741/#voyager), [Survey](http://127.0.0.1:8741/#survey) or [Orrery](http://127.0.0.1:8741/#orrery)
 in the running editor. You can also generate portable HTML files and a
 simulated light curve directly from a checkout.
 
 ```sh
+PYTHONPATH=src python3 -m starweave voyager --out voyager.html
+PYTHONPATH=src python3 -m starweave voyager --within 100 --method Transit --out nearby.csv
 PYTHONPATH=src python3 -m starweave survey --out survey.html
 PYTHONPATH=src python3 -m starweave survey --csv examples/kepler.csv --out blind.html
 PYTHONPATH=src python3 -m starweave orrery --project examples/solara.json --out solara.html
@@ -233,6 +258,7 @@ contact sheets, morph frames, ASCII art, zines, charts and the SQLite catalogue.
 
 | Question | Implementation |
 | --- | --- |
+| How does Voyager route between stars? | [Subset dynamic programming](src/starweave/static/voyager-catalog.js) solves an open path from the Sun. [Tests](tests/browser/voyager-catalog.js) compare the result with exhaustive search and cross-check every mapped CSV row against Python. |
 | How does Survey search unevenly spaced observations? | A [worker](src/starweave/static/survey-search.js) tracks the rolling median with a Fenwick tree, scans a uniform frequency grid and refines distinct peaks. [Tests](tests/browser/survey-search.js) cover gaps, multiple signals, harmonics and null cases. |
 | Can another implementation check the fit? | The [Python verifier](src/starweave/survey_check.py) rebuilds the rolling median with a segment tree and refits the declared periods. [Offline tests](tests/browser/survey-portable.js) also check rejection of an altered depth. |
 | How do two runtimes agree about a transit? | The [Python model](src/starweave/orrery.py) and [browser solver](src/starweave/static/orrery-math.js) compute position, velocity, disk overlap and contact times. [Parity checks](tests/browser/orrery-math.js) compare 126 orbits. |
@@ -266,6 +292,7 @@ npm run test:orbit
 npm run test:dynamics
 npm run test:search
 npm run test:survey
+VERIFY_PYTHON=python npm run test:voyager
 VERIFY_PYTHON=python npm run test:portable
 npm run test:orrery
 # Additional container and timing checks require ffmpeg and ffprobe.
@@ -273,7 +300,8 @@ npm run test:video
 ```
 
 After changing a portable viewer, regenerate its download from the
-repository root with `PYTHONPATH=src python3 scripts/build_survey_demo.py`
+repository root with `PYTHONPATH=src python3 scripts/build_voyager_demo.py`,
+`PYTHONPATH=src python3 scripts/build_survey_demo.py`
 or `PYTHONPATH=src python3 scripts/build_orbit_demo.py`. The tests
 compare the archived players with the installed renderers.
 

@@ -8,6 +8,13 @@ All notable changes to Starweave are documented here. The format is based on
 
 ### Added
 
+- Voyager maps 6,460 planets around 4,849 hosts from a pinned NASA
+  Exoplanet Archive snapshot. Explore a 3D star map, discovery timeline,
+  sortable catalog and population plots. Compare radii, plan routes
+  through up to eight stars and open Kepler observations in Survey.
+- `starweave voyager` produces portable HTML, CSV and JSON. The Python
+  API exposes `query_voyager` and `render_voyager`. The original compressed
+  archive response and offline rebuild tests accompany the snapshot.
 - Survey searches two NASA Kepler Q1 light curves, three simulations and
   imported CSVs for periodic dips. Inspect individual events, odd and even
   transits, alternative peaks and predictions on held-out samples.
