@@ -72,7 +72,7 @@ and select Voyager. Try opening the map, filtering and playing a route.
 The [browser test](../tests/browser/voyager.js) uses that sequence.
 The downloadable HTML file also works from a cold start offline.
 
-The packaged site is about 14.6 MiB before HTTP compression, mostly the Python
+The packaged site is about 14.7 MiB before HTTP compression, mostly the Python
 runtime. Cold startup and audio synthesis can take longer on mobile devices.
 Enable Brotli or gzip on the host. Each tab maintains its own Python heap
 plus up to 32 MiB of cached responses. After initialization, rendering works

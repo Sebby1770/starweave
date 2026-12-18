@@ -667,6 +667,16 @@
 .vyStop .icon-only {
   flex: none;
 }
+#vyDialog.wide {
+  width: min(94vw, var(--comparison-width));
+}
+#voyagerPage .vyCompareWrap th,
+#voyagerPage .vyCompareWrap td {
+  padding-inline: 8px;
+}
+.vyCompareWrap th:not(:first-child) {
+  text-align: center;
+}
 .vyCompareWrap i {
   background: radial-gradient(circle at 25% 28%, #fff, var(--color) 26%, #172037 71%);
   margin: auto;
@@ -676,6 +686,9 @@
   text-align: center;
 }
 .vyCompareWrap tr > *:first-child {
+  white-space: normal;
+  min-width: 98px;
+  max-width: 150px;
   position: sticky;
   left: 0;
 }

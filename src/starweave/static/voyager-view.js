@@ -648,8 +648,12 @@ export function createVoyager(root, tools, drivers) {
       { name: 'Earth', radius: 1, mass: 1, period: 365.25, axis: 1, flux: 1 },
       ...planets,
     ]
+    dialog.style.setProperty('--comparison-width', 212 + columns.length * 116 + 'px')
     const grid = node('table')
     const wrap = node('div', null, 'vyCompareWrap')
+    wrap.tabIndex = 0
+    wrap.setAttribute('role', 'region')
+    wrap.setAttribute('aria-label', 'Planet comparison')
     wrap.append(grid)
     content.append(wrap)
     const header = node('tr')
