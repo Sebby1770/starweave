@@ -60,7 +60,7 @@ export function createOrrery({ enter, visit, defaults, modal, action, alertUser,
     busy = value
     root.setAttribute('aria-busy', String(value))
     root.inert = $('systemTools').inert = value
-    for (const name of ['studio', 'orbit', 'cinema', 'survey']) $(name).disabled = value
+    for (const name of ['studio', 'orbit', 'cinema', 'survey', 'voyager']) $(name).disabled = value
   }
   function render(data) {
     const title = data.seed + ' · Starweave Orrery'

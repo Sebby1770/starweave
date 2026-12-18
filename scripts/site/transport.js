@@ -66,3 +66,5 @@ export async function request(path, data, signal) {
     pump()
   })
 }
+
+export const preloadVoyager = true

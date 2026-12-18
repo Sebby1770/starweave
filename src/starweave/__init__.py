@@ -9,6 +9,7 @@ __version__ = "2.0.0"
 from .catalogue import catalogue_html, recent, record_render
 from .film import normalize_project, render_film
 from .survey import render_survey
+from .voyager import query_voyager, render_voyager
 from .noise import value_noise
 from .observatory import render_system, light_curve
 from .orrery import normalize_system
@@ -25,6 +26,8 @@ from .zine import render_zine
 __all__ = [
     "render_poster",
     "render_survey",
+    "render_voyager",
+    "query_voyager",
     "normalize_system",
     "render_system",
     "light_curve",

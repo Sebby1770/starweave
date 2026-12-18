@@ -66,7 +66,13 @@ during playback. In [the local Orrery preview](http://127.0.0.1:8000/site/#orrer
 choose **Export → Interactive system**. The saved file contains its own
 simulation and chart code and works without the host or Pyodide.
 
-The packaged site is about 13.5 MiB before HTTP compression, mostly the Python
+[Voyager](voyager.md) loads its local snapshot while the static renderer
+starts. Once the editor and `voyager-data.json` have loaded, disconnect
+and select Voyager. Try opening the map, filtering and playing a route.
+The [browser test](../tests/browser/voyager.js) uses that sequence.
+The downloadable HTML file also works from a cold start offline.
+
+The packaged site is about 14.7 MiB before HTTP compression, mostly the Python
 runtime. Cold startup and audio synthesis can take longer on mobile devices.
 Enable Brotli or gzip on the host. Each tab maintains its own Python heap
 plus up to 32 MiB of cached responses. After initialization, rendering works
@@ -95,6 +101,7 @@ cd tests/browser
 npm ci
 npx playwright install chromium
 STUDIO_URL=http://127.0.0.1:8000/site/ STUDIO_STATIC=1 VERIFY_PYTHON=python3 npm test
+STUDIO_URL=http://127.0.0.1:8000/site/ STUDIO_STATIC=1 VERIFY_PYTHON=python3 npm run test:voyager
 ```
 
 From the same directory, run the [Orbit](../tests/browser/orbit.js) and

@@ -1,0 +1,246 @@
+"""Explore the local exoplanet snapshot in a portable viewer or export a table."""
+
+from __future__ import annotations
+
+import argparse
+import base64
+import csv
+import hashlib
+import io
+import json
+import math
+import re
+from importlib.resources import files
+from pathlib import Path
+from typing import Any
+
+LY_PER_PC = 3.261563777
+_SIZES = {"small": (0, 1.25), "medium": (1.25, 4), "large": (4, math.inf)}
+_MODULES = {
+    "icons.js": "icon",
+    "voyager-map.js": "createVoyagerMap",
+    "voyager-catalog.js": "voyagerCatalog",
+    "voyager-plot.js": "createVoyagerPlot",
+    "voyager-art.js": "drawVoyagerPlanet",
+    "voyager-panel.js": "voyagerPanel",
+    "voyager-view.js": "createVoyager",
+}
+
+
+def _asset(name: str) -> str:
+    return (
+        files("starweave").joinpath("static").joinpath(name).read_text(encoding="utf-8")
+    )
+
+
+def _select(
+    data: dict[str, Any],
+    planet: str | None,
+    within: float | None,
+    method: str | None,
+    year: int | None,
+    size: str | None,
+) -> tuple[dict[str, Any], list[list[Any]]]:
+    # Look up columns by name so a change in archive order can't silently
+    # change the meaning of a filter.
+    index = data["columns"].index
+    name, ra, dec, pc, discovered, technique = map(
+        index, ("pl_name", "ra", "dec", "sy_dist", "disc_year", "discoverymethod")
+    )
+    rows = [
+        row
+        for row in data["rows"]
+        if row[pc] is not None
+        and row[pc] > 0
+        and row[ra] is not None
+        and 0 <= row[ra] < 360
+        and row[dec] is not None
+        and -90 <= row[dec] <= 90
+    ]
+    if within is not None and (
+        type(within) not in (float, int) or not 0 < within < math.inf
+    ):
+        raise ValueError("Distance must be a positive finite number of light-years")
+    if year is not None:
+        years = {r[discovered] for r in rows if r[discovered] is not None}
+        if type(year) is not int or not min(years) <= year <= max(years):
+            raise ValueError(f"Choose a year from {min(years)} to {max(years)}")
+    if method is not None:
+        methods = {r[technique].casefold(): r[technique] for r in rows}
+        if not isinstance(method, str) or method.strip().casefold() not in methods:
+            raise ValueError(
+                "Choose a method from " + ", ".join(sorted(methods.values()))
+            )
+        method = methods[method.strip().casefold()]
+
+    if size is not None:
+        if not isinstance(size, str) or size not in _SIZES:
+            raise ValueError("Choose a size from small, medium or large")
+        low, high = _SIZES[size]
+        radius = index("pl_rade")
+        rows_for_size = [
+            r for r in rows if r[radius] is not None and low < r[radius] <= high
+        ]
+    else:
+        rows_for_size = rows
+    matches = [
+        row
+        for row in rows_for_size
+        if (planet is None or row[name] == planet)
+        and (within is None or row[pc] * LY_PER_PC <= within)
+        and (method is None or row[technique] == method)
+        and (year is None or (row[discovered] is not None and row[discovered] <= year))
+    ]
+    if planet is not None and not matches:
+        if any(row[name] == planet for row in rows):
+            raise ValueError("The selected planet falls outside the filters")
+        if any(row[name] == planet for row in data["rows"]):
+            raise ValueError("The selected planet has no complete position")
+        raise ValueError("Use an exact archive planet name, such as TRAPPIST-1 e")
+
+    # The default neighbourhood only applies when the viewer is opened
+    # without a query. For other queries show the full extent by default.
+    if any(value is not None for value in (planet, method, year, within, size)):
+        extent = math.ceil(max(row[pc] for row in rows) * LY_PER_PC)
+        within = extent if within is None else min(within, extent)
+    initial = dict(planet=planet, within=within, method=method, year=year)
+    if size is not None:
+        initial["size"] = size
+    return initial, matches
+
+
+def query_voyager(
+    *,
+    planet: str | None = None,
+    within: float | None = None,
+    method: str | None = None,
+    year: int | None = None,
+    size: str | None = None,
+) -> dict[str, Any]:
+    """Return mappable planets with distance in light-years and archive metadata."""
+    data = json.loads(_asset("voyager-data.json"))
+    _, rows = _select(data, planet, within, method, year, size)
+    pc = data["columns"].index("sy_dist")
+    name = data["columns"].index("pl_name")
+    rows.sort(key=lambda row: (row[pc], row[name].casefold()))
+    data["columns"].append("distance_ly")
+    data["rows"] = [[*row, row[pc] * LY_PER_PC] for row in rows]
+    return data
+
+
+def render_voyager(
+    *,
+    planet: str | None = None,
+    within: float | None = None,
+    method: str | None = None,
+    year: int | None = None,
+    size: str | None = None,
+) -> str:
+    """Return a standalone HTML explorer with optional initial filters."""
+    data = json.loads(_asset("voyager-data.json"))
+    initial, matches = _select(data, planet, within, method, year, size)
+    if not matches:
+        raise ValueError("No mappable planets match these filters")
+
+    # Keep all observations in an inert JSON block, independent of the
+    # executable script and its digest. Users can clear filters offline.
+    payload = json.dumps(
+        {"data": data, "initial": initial}, allow_nan=False, separators=(",", ":")
+    ).replace("<", r"\u003c")
+    blocks = []
+    for filename, symbol in _MODULES.items():
+        code = _asset(filename)
+        if "</script" in code.lower() or re.search(r"(?m)^import\s", code):
+            raise ValueError(f"Expected a self-contained module in {filename}")
+        code = re.sub(r"(?m)^export ", "", code)
+        blocks.append(f"const {symbol}=(()=>{{\n{code}\nreturn {symbol}\n}})();")
+    symbols = ",".join(_MODULES.values())
+    blocks.append(
+        "const {data,initial}=JSON.parse(document.getElementById('voyagerData').textContent);\n"
+        "const view=createVoyager(document.getElementById('voyagerPage'),"
+        "document.getElementById('voyagerTools'),"
+        f"{{data,initial,{symbols}}});\n"
+        "const restore=()=>view.show(location.hash.startsWith('#voyager?')"
+        "?location.hash.slice('#voyager?'.length):'');\n"
+        "window.addEventListener('hashchange',restore);\nrestore();"
+    )
+    script = "\n".join(blocks)
+    digest = base64.b64encode(hashlib.sha256(script.encode()).digest()).decode()
+    font = files("starweave").joinpath("static").joinpath("inter.woff2").read_bytes()
+    url = "data:font/woff2;base64," + base64.b64encode(font).decode()
+    css = "/*!\n" + _asset("Inter-LICENSE.txt") + "\n*/\n"
+    css += _asset("studio.css").replace("./inter.woff2", url) + _asset("voyager.css")
+    return (
+        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width,initial-scale=1">'
+        '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
+        f"script-src 'sha256-{digest}'; font-src data:; "
+        "style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">"
+        f"<title>Starweave Voyager</title><style>{css}</style></head>"
+        '<body class="voyager-mode voyager-portable"><header><div class="brand">'
+        + _asset("mark.svg")
+        + 'Starweave <span>Voyager</span></div><div class="tools" id="voyagerTools"></div>'
+        '</header><div id="voyagerPage"></div>'
+        f'<script type="application/json" id="voyagerData">{payload}</script>'
+        f'<script type="module">{script}</script></body></html>\n'
+    )
+
+
+def main(argv: list[str]) -> int:
+    parser = argparse.ArgumentParser(prog="starweave voyager", description=__doc__)
+    parser.add_argument(
+        "--planet", help="Select or export one exact archive planet name"
+    )
+    parser.add_argument(
+        "--within", type=float, metavar="LY", help="Maximum distance in light-years"
+    )
+    parser.add_argument(
+        "--method", help='Discovery method, e.g. Transit or "Radial Velocity"'
+    )
+    parser.add_argument(
+        "--year", type=int, help="Include discoveries through this year"
+    )
+    parser.add_argument(
+        "--size",
+        choices=_SIZES,
+        help="Planet radius band with boundaries at 1.25 and 4 Earth radii",
+    )
+    parser.add_argument(
+        "--out",
+        type=Path,
+        default=Path("voyager.html"),
+        help="Portable .html (default voyager.html), .csv or .json table",
+    )
+    args = parser.parse_args(argv)
+    path = args.out
+    suffix = path.suffix.lower()
+    filters = dict(
+        planet=args.planet,
+        within=args.within,
+        method=args.method,
+        year=args.year,
+        size=args.size,
+    )
+    try:
+        message = ""
+        if suffix == ".html":
+            output = render_voyager(**filters)
+        elif suffix in {".csv", ".json"}:
+            data = query_voyager(**filters)
+            message = f" ({len(data['rows'])} planets, snapshot {data['date']})"
+            if suffix == ".json":
+                output = json.dumps(data, allow_nan=False, ensure_ascii=False) + "\n"
+            else:
+                buf = io.StringIO(newline="")
+                writer = csv.writer(buf, lineterminator="\n")
+                writer.writerow(data["columns"])
+                writer.writerows(data["rows"])
+                output = buf.getvalue()
+        else:
+            raise ValueError("Choose an .html, .csv or .json output file")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(output.encode("utf-8"))
+        print(f"Wrote {path}{message}")
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    return 0

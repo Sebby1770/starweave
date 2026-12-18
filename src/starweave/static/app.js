@@ -1,3 +1,4 @@
+import { voyagerWorkspace } from './voyager.js'
 import { surveyWorkspace } from './survey.js'
 import { createOrrery } from './orrery.js'
 import { createOrbit } from './orbit.js'
@@ -89,7 +90,7 @@ dialog.onclose = () => {
   selection++
   clearTiles(content)
   pressed('library', false)
-  pressed('studio', $('cinemaPage').hidden && $('orbitPage').hidden && $('systemPage').hidden && $('surveyPage').hidden)
+  pressed('studio', $('cinemaPage').hidden && $('orbitPage').hidden && $('systemPage').hidden && $('surveyPage').hidden && $('voyagerPage').hidden)
 }
 
 function busy(value) {
@@ -103,6 +104,7 @@ function busy(value) {
     'orbit',
     'orrery',
     'survey',
+    'voyager',
     'updateShot',
   ])
     $(name).disabled = value
@@ -648,7 +650,20 @@ const cinema = createCinema({
   report,
   alertUser,
 })
+const voyager = voyagerWorkspace(
+  () => {
+    survey.leave()
+    orrery.leave()
+    orbit.leave()
+    cinema.leave()
+    stopAudio()
+    $('updateShot').hidden = true
+  },
+  (project) => orbit.open(project),
+  (target) => survey.open(target),
+)
 const survey = surveyWorkspace(() => {
+  voyager.leave()
   orrery.leave()
   orbit.leave()
   cinema.leave()
@@ -658,6 +673,7 @@ const survey = surveyWorkspace(() => {
 const orrery = createOrrery({
   defaults: () => catalog.system,
   enter: () => {
+    voyager.leave()
     survey.leave()
     orbit.leave()
     cinema.leave()
@@ -674,6 +690,7 @@ const orbit = createOrbit({
   getPoster: () => result.metadata.recipe,
   defaults: () => catalog.orbit,
   enter: () => {
+    voyager.leave()
     survey.leave()
     orrery.leave()
     cinema.leave()
@@ -688,6 +705,7 @@ const orbit = createOrbit({
 $('cinema').addEventListener(
   'click',
   () => {
+    voyager.leave()
     survey.leave()
     orrery.leave()
     orbit.leave()
@@ -695,6 +713,7 @@ $('cinema').addEventListener(
   { capture: true },
 )
 $('studio').onclick = () => {
+  voyager.leave()
   survey.leave()
   orrery.leave()
   orbit.leave()
@@ -831,7 +850,8 @@ document.addEventListener('keydown', (event) => {
     !$('cinemaPage').hidden ||
     !$('orbitPage').hidden ||
     !$('systemPage').hidden ||
-    !$('surveyPage').hidden
+    !$('surveyPage').hidden ||
+    !$('voyagerPage').hidden
   )
     return
   const key = event.key.toLowerCase()
@@ -883,8 +903,24 @@ async function start() {
     $('controls').inert = false
     $('help').disabled = false
     $('layers').disabled = $('library').disabled = $('dimensions').disabled = false
+    // A link may arrive while another workspace holds the navigation lock.
+    // Defer that link until the current render finishes, unless it changed.
+    let deferred
+    function openVoyagerLink() {
+      const hash = location.hash
+      if (!$('voyager').disabled) return voyager.open(hash.slice(9))
+      deferred = new MutationObserver(() => {
+        if ($('voyager').disabled) return
+        deferred.disconnect()
+        if (location.hash === hash) voyager.open(hash.slice(9))
+      })
+      deferred.observe($('voyager'), { attributes: true, attributeFilter: ['disabled'] })
+    }
     function routeWorkspace() {
+      deferred?.disconnect()
       if (location.hash === '#cinema') $('cinema').click()
+      else if (location.hash === '#voyager' || location.hash.startsWith('#voyager?'))
+        openVoyagerLink()
       else if (location.hash === '#survey') $('survey').click()
       else if (location.hash === '#orrery') $('orrery').click()
       else if (location.hash.startsWith('#orrery=')) {
@@ -907,6 +943,7 @@ async function start() {
           report(error)
         }
       } else if (location.hash.startsWith('#recipe=')) {
+        voyager.leave()
         survey.leave()
         orrery.leave()
         orbit.leave()

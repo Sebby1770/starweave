@@ -57,6 +57,12 @@ class SiteBuildTests(unittest.TestCase):
                 *system_assets,
                 "orrery.js",
                 "survey.js",
+                "voyager.js",
+                "voyager.css",
+                "voyager-data.json",
+                *(f"voyager-{name}.js" for name in (
+                    "art", "catalog", "map", "panel", "plot", "view"
+                )),
                 "survey.css",
                 *(f"survey-{name}.js" for name in (
                     "data", "export", "forecast", "panel", "plots", "samples", "search", "star", "view"

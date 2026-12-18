@@ -7,6 +7,7 @@
     "test:planet": "node fields.js && node flight.js && node planet-cpu.js && node mesh.js",
     "test:dynamics": "node orrery-math.js && node photometry.js",
     "test:search": "node survey-search.js && node ../../scripts/validate_survey.mjs",
+    "test:voyager": "node voyager-catalog.js && node voyager.js",
     "test:survey": "node survey.js",
     "test:portable": "node survey-portable.js",
     "test:orrery": "node orrery.js",

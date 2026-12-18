@@ -43,6 +43,10 @@ def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
 
     # Subcommands live alongside the classic flat CLI.
+    if argv and argv[0] == "voyager":
+        from .voyager import main as voyager_main
+
+        return voyager_main(argv[1:])
     if argv and argv[0] == "survey":
         from .survey import main as survey_main
 
@@ -1052,7 +1056,7 @@ def _build_parser() -> argparse.ArgumentParser:
         help="With --seed-list: write a poster pack zip (SVGs + manifest.json) instead of a directory.",
     )
     parser.epilog = (
-        "subcommands: studio [--open] | orbit [SEED] | orrery [SEED] | survey [--csv DATA | --verify REPORT] | film PROJECT [--out film.html] | serve [--port 8765] | pack SEED… --out pack.zip | "
+        "subcommands: studio [--open] | orbit [SEED] | orrery [SEED] | voyager [--within LY] [--out FILE] | survey [--csv DATA | --verify REPORT] | film PROJECT [--out film.html] | serve [--port 8765] | pack SEED… --out pack.zip | "
         "atlas --seed-list FILE --json atlas.json | sector SEED [--neighbors N] [--html FILE] | "
         "zine SEED --out FILE | catalogue [--html FILE] | batch | compare | diff | validate | verify FILE… | palette-preview"
     )

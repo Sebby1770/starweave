@@ -35,6 +35,10 @@ flowchart LR
   System -->|Python| Curve[Light curve CSV]
   System -->|JavaScript| Chart[Orbit diagram and transit chart]
   Chart --> WebM
+  Archive[Archive CSV] --> Snapshot[Verified JSON]
+  Snapshot --> Voyager[Voyager map and route planner]
+  Voyager -->|Kepler target ID| BLS
+  Voyager -->|seed and palette| Orbit
   CLI --> Survey[Portable Survey]
   Data[Kepler Q1 or CSV] --> Survey
   Data --> UI
@@ -276,3 +280,36 @@ second search after masking a dip, then sends its JSON to an independent
 [Python implementation](../src/starweave/survey_check.py). The browser
 estimates the periods and Python checks the fits at those periods. See
 [the algorithm](survey-method.md) and [forecast test](survey-validation.md).
+
+
+## Voyager
+
+The [builder](../scripts/build_voyager_data.py) validates a checksum-pinned
+CSV and collapses one-sided limits to null. The [data guide](voyager-data.md)
+records the fields, provenance and counts. The Python query and JavaScript
+filter independently apply the same thresholds. A [cross-runtime check](../tests/browser/voyager-catalog.js)
+parses the full browser CSV with Python and compares all 6,460 mapped rows.
+
+The [map](../src/starweave/static/voyager-map.js) converts right ascension
+α, declination δ and distance d into a position in light-years relative
+to the Sun. Its Cartesian components are d cos δ cos α, d cos δ sin α
+and d sin δ. Rotation and perspective affect only the display. Each star
+is drawn once even when many of its planets pass the filters. Selection
+and grouping use the archive's exact identifiers.
+
+The [route solver](../src/starweave/static/voyager-catalog.js) uses Euclidean
+distances between these positions. Let D(S, j) be the length of the shortest
+path from the Sun that visits exactly the stops in S and finishes at j.
+For one stop use its distance from the Sun. For a larger set, minimize
+D(S minus j, i) + distance(i, j) over the other members i of S.
+Store the winning predecessor and reconstruct the path from the cheapest
+final stop. There is no return leg. At eight stops this takes at most
+1,024 reachable states, compared with 40,320 possible orders. The tests
+enumerate all orders for an independent check.
+
+The [single-file compiler](../src/starweave/voyager.py) embeds the snapshot
+and initial filters as inert JSON. It includes the same local rendering
+modules and font as Studio. A content security policy pins the executable
+script by hash. Static hosting preloads the snapshot while the Python
+worker starts. Local Studio requests it on first use. In both environments
+the map and route planner run in JavaScript without a network query.
