@@ -1,3 +1,14 @@
+import { encodeFilm } from './video.js'
+import { renderResonanceFilm } from './resonance-film.js'
+import { resonanceModel } from './resonance-model.js'
+import { createResonanceAudio } from './resonance-audio.js'
+import { createResonanceStage } from './resonance-stage.js'
+import { createResonanceLab } from './resonance-lab.js'
+import { createResonance } from './resonance.js'
+import { dynamics } from './orrery-math.js'
+import { surveySamples } from './survey-samples.js'
+import { runSurveySearch } from './survey-runner.js'
+import { createSurveySearch } from './survey-search.js'
 import { preloadVoyager } from './transport.js'
 import { icon } from './icons.js'
 import { voyagerCatalog } from './voyager-catalog.js'
@@ -49,6 +60,17 @@ export function voyagerWorkspace(enter, visit, survey) {
         const data = await loading
         if (request !== current) return
         view = createVoyager(root, tools, {
+          encodeFilm,
+          renderResonanceFilm,
+          resonanceModel,
+          createResonanceAudio,
+          createResonanceStage,
+          createResonanceLab,
+          createResonance,
+          dynamics,
+          surveySamples,
+          runSurveySearch,
+          createSurveySearch,
           data,
           icon,
           voyagerPanel,

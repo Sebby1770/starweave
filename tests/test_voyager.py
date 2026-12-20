@@ -106,6 +106,7 @@ class VoyagerQueryTests(unittest.TestCase):
                 ("--within", "nan"),
                 ("--within", "0"),
                 ("--within", "1"),
+                ("--view", "unknown"),
                 ("--planet", "TRAPPIST-1"),
                 ("--planet", "Kepler-1676 b"),  # Missing archive distance.
                 ("--out", str(path.with_suffix(".pdf"))),
@@ -115,8 +116,35 @@ class VoyagerQueryTests(unittest.TestCase):
                 self.assertEqual(error.exception.code, 2)
                 self.assertEqual(path.read_bytes(), b"original")
 
+    def test_cli_rejects_view_for_table_downloads(self):
+        with tempfile.TemporaryDirectory() as d:
+            for suffix in (".csv", ".json"):
+                path = Path(d) / f"catalogue{suffix}"
+                with self.subTest(suffix=suffix), redirect_stderr(StringIO()) as err:
+                    with self.assertRaises(SystemExit) as error:
+                        main(["voyager", "--view", "system", "--out", str(path)])
+                    self.assertEqual(error.exception.code, 2)
+                    self.assertIn("--view is only available for HTML", err.getvalue())
+                    self.assertFalse(path.exists())
+
 
 class VoyagerViewerTests(unittest.TestCase):
+    def test_cli_view_preserves_initial_planet(self):
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
+            path = Path(d) / "viewer.html"
+            planet = "TRAPPIST-1 e"
+            args = ["voyager", "--planet", planet, "--out", str(path)]
+            for view in ("system", "plot", "list", "map"):
+                with self.subTest(view=view):
+                    self.assertEqual(main([*args, "--view", view]), 0)
+                    initial = payload(path.read_text(encoding="utf-8"))["initial"]
+                    self.assertEqual(initial.get("view", "map"), view)
+                    self.assertEqual(initial["planet"], planet)
+
+    def test_python_api_rejects_unknown_view(self):
+        with self.assertRaisesRegex(ValueError, "Choose map, system, plot or list"):
+            render_voyager(view="unknown")
+
     def test_viewer_filters_are_reversible_and_font_is_embedded(self):
         with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
             path = Path(d) / "viewer.html"

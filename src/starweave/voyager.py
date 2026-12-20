@@ -23,6 +23,17 @@ _MODULES = {
     "voyager-plot.js": "createVoyagerPlot",
     "voyager-art.js": "drawVoyagerPlanet",
     "voyager-panel.js": "voyagerPanel",
+    "resonance-model.js": "resonanceModel",
+    "resonance-audio.js": "createResonanceAudio",
+    "resonance-stage.js": "createResonanceStage",
+    "resonance-lab.js": "createResonanceLab",
+    "video.js": "encodeFilm",
+    "resonance-film.js": "renderResonanceFilm",
+    "resonance.js": "createResonance",
+    "orrery-math.js": "dynamics",
+    "survey-samples.js": "surveySamples",
+    "survey-runner.js": "runSurveySearch",
+    "survey-search.js": "createSurveySearch",
     "voyager-view.js": "createVoyager",
 }
 
@@ -135,10 +146,15 @@ def render_voyager(
     method: str | None = None,
     year: int | None = None,
     size: str | None = None,
+    view: str = "map",
 ) -> str:
     """Return a standalone HTML explorer with optional initial filters."""
     data = json.loads(_asset("voyager-data.json"))
     initial, matches = _select(data, planet, within, method, year, size)
+    if view not in ("map", "system", "plot", "list"):
+        raise ValueError("Choose map, system, plot or list")
+    if view != "map":
+        initial["view"] = view
     if not matches:
         raise ValueError("No mappable planets match these filters")
 
@@ -169,12 +185,13 @@ def render_voyager(
     font = files("starweave").joinpath("static").joinpath("inter.woff2").read_bytes()
     url = "data:font/woff2;base64," + base64.b64encode(font).decode()
     css = "/*!\n" + _asset("Inter-LICENSE.txt") + "\n*/\n"
-    css += _asset("studio.css").replace("./inter.woff2", url) + _asset("voyager.css")
+    css += _asset("studio.css").replace("./inter.woff2", url)
+    css += _asset("voyager.css") + _asset("resonance.css")
     return (
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
         '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; '
-        f"script-src 'sha256-{digest}'; font-src data:; "
+        f"script-src 'sha256-{digest}'; font-src data:; worker-src blob:; "
         "style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\">"
         f"<title>Starweave Voyager</title><style>{css}</style></head>"
         '<body class="voyager-mode voyager-portable"><header><div class="brand">'
@@ -188,6 +205,11 @@ def render_voyager(
 
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="starweave voyager", description=__doc__)
+    parser.add_argument(
+        "--view",
+        choices=("map", "system", "plot", "list"),
+        help="Initial HTML view (default map)",
+    )
     parser.add_argument(
         "--planet", help="Select or export one exact archive planet name"
     )
@@ -224,8 +246,10 @@ def main(argv: list[str]) -> int:
     try:
         message = ""
         if suffix == ".html":
-            output = render_voyager(**filters)
+            output = render_voyager(**filters, view=args.view or "map")
         elif suffix in {".csv", ".json"}:
+            if args.view:
+                parser.error("--view is only available for HTML")
             data = query_voyager(**filters)
             message = f" ({len(data['rows'])} planets, snapshot {data['date']})"
             if suffix == ".json":

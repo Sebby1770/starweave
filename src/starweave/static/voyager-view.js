@@ -45,7 +45,7 @@ export function createVoyager(root, tools, drivers) {
   const dialog = $('Dialog'),
     content = $('Content')
   const ranges = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, db.extent]
-  const modes = ['map', 'plot', 'list']
+  const modes = ['map', 'system', 'plot', 'list']
   let initialized = false,
     filters,
     view = 'map',
@@ -103,6 +103,22 @@ export function createVoyager(root, tools, drivers) {
       )
     },
   })
+  const system = drivers.createResonance({
+    drivers,
+    db,
+    root,
+    modal,
+    dialog,
+    content,
+    action,
+    message,
+    save,
+    onSelect(planet) {
+      reveal([planet])
+      selected = planet
+      refresh()
+    },
+  })
   function spinMap(active) {
     spin = active
     map.setSpin(active)
@@ -116,6 +132,7 @@ export function createVoyager(root, tools, drivers) {
     $('Play').setAttribute('aria-label', $('Play').title)
   }
   function pause() {
+    system.pause()
     stopTime()
     clearInterval(journey)
     journey = 0
@@ -282,11 +299,12 @@ export function createVoyager(root, tools, drivers) {
       $(id + 'View').hidden = mode !== view
       pressed(id + 'Tab', mode === view)
     }
+    system.display(view === 'system', selected)
     if (view === 'map') {
       map.setRoute(routeVisible() ? stops.map((p) => p.host) : [])
       map.setData([...results.systems.values()], selected?.host, Math.max(1, filters.within), focus)
     } else if (view === 'plot') chart()
-    else table()
+    else if (view === 'list') table()
     details()
   }
   function pick(p, focus = false) {
@@ -307,16 +325,17 @@ export function createVoyager(root, tools, drivers) {
       if (planets.some((p) => !allowed.includes(p))) filters.size = ''
     }
   }
-  function locate(p) {
+  function locate(p, mode = 'map') {
     pause()
     if (dialog.open) dialog.close()
     reveal([p])
     selected = p
-    view = 'map'
+    view = mode
     refresh(true)
   }
   for (const [id, mode] of [
     ['MapTab', 'map'],
+    ['SystemTab', 'system'],
     ['PlotTab', 'plot'],
     ['ListTab', 'list'],
   ]) {
@@ -474,7 +493,7 @@ export function createVoyager(root, tools, drivers) {
         const b = action(
           suffix.length > 2 ? siblings.indexOf(planet) + 1 : suffix,
           () => {
-            pause()
+            if (view !== 'system') pause()
             reveal([planet])
             selected = planet
             refresh()
@@ -572,6 +591,9 @@ export function createVoyager(root, tools, drivers) {
       'Play the timeline or drag the year to see cumulative discoveries. Each bar counts planets added that year with the current distance, method and size filters. Detection biases shape the distribution.',
     )
     message(
+      'System shows all catalog siblings with a period. A note sounds at the front of each illustrative orbit when sound is on. One lap is the shortest period. Relative spacing uses period ratios raised to the power 2/3. Sizes, colors, phases and pitches are artistic choices.',
+    )
+    message(
       'Plot uses logarithmic scales. A dash means no usable positive value. Missing measurements and one-sided limits are omitted. Mass may be a model estimate or minimum. The artwork is fictional.',
     )
     message(
@@ -615,7 +637,12 @@ export function createVoyager(root, tools, drivers) {
         ),
       )
       for (const p of matches.slice(0, 30)) {
-        const b = action(p.name, () => locate(p), 'planet', 'vyMatch')
+        const b = action(
+          p.name,
+          () => locate(p, view === 'system' ? view : 'map'),
+          'planet',
+          'vyMatch',
+        )
         b.append(node('small', (p.name === 'TrES-2 b' ? 'Kepler-1 · ' : '') + inLy(p)))
         list.append(b)
       }
@@ -839,6 +866,7 @@ export function createVoyager(root, tools, drivers) {
   function linkToView() {
     const params = new URLSearchParams({ ...filters, view, metric: $('Metric').value })
     if (selected) params.set('planet', selected.name)
+    if (view === 'system') system.share(params)
     for (const p of stops) params.append('stop', p.name)
     return location.href.split('#')[0] + '#voyager?' + params
   }
@@ -849,7 +877,8 @@ export function createVoyager(root, tools, drivers) {
   $('Export').onclick = () => {
     modal('Export Voyager')
     const chart = view === 'plot'
-    if (view !== 'list')
+    if (view === 'system') system.exports()
+    else if (view !== 'list')
       content.append(
         action(
           chart ? 'Plot PNG' : 'Map PNG',
@@ -907,6 +936,7 @@ export function createVoyager(root, tools, drivers) {
     if (root.hidden || !results) return
     if (view === 'map') map.resize()
     if (view === 'plot') chart()
+    if (view === 'system') system.draw()
   }
   new ResizeObserver(resize).observe($('Stage'))
   document.addEventListener('visibilitychange', () => {
@@ -925,7 +955,9 @@ export function createVoyager(root, tools, drivers) {
       const metric = params.get('metric')
       $('Metric').value = ['mass', 'temp', 'flux'].includes(metric) ? metric : 'radius'
       initialized = true
+      if (view === 'system' && selected && params.get('planet')) reveal([selected])
       refresh(!!params.get('planet') && !stops.length)
+      if (view === 'system') system.restore(params)
       if (view === 'map' && stops.length && routeVisible())
         map.reset(Math.max(...stops.map((p) => p.distance)))
     } else render()

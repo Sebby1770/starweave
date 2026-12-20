@@ -51,6 +51,7 @@ jobs:
           npm run test:orrery
           npm run test:survey
           npm run test:voyager
+          npm run test:resonance
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/site

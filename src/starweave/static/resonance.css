@@ -1,0 +1,525 @@
+.vyWorkspace {
+  container-type: inline-size;
+}
+.vyToolbar,
+#rsMenu,
+.rsControls,
+.rsActions,
+.rsSettings,
+#rsSources,
+#rsFits > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+#rsMenu button,
+.rsControls button,
+#rsDeck select,
+#rsMenu select,
+.rsOver select {
+  height: 34px;
+  padding-inline: 11px;
+  font-size: 12px;
+  gap: 6px;
+}
+#rsMenu select,
+#rsDeck select,
+.rsOver select {
+  padding-right: 26px;
+}
+#rsMenu select {
+  max-width: 146px;
+}
+#rsLaunch {
+  background: #222c38;
+  color: var(--cyan);
+  border-color: #334651;
+}
+#rsLaunch:hover:not(:disabled) {
+  background: #2b3b47;
+  border-color: #46636c;
+}
+@container (max-width:914px) {
+  .vyModes .icon {
+    display: none;
+  }
+  .vyModes button {
+    padding-inline: 9px;
+  }
+}
+@container (max-width:768px) {
+  .vyModes button {
+    padding-inline: 6px;
+  }
+  #rsMenu {
+    gap: 5px;
+  }
+  #rsMenu select {
+    max-width: 117px;
+  }
+  #rsMenu button {
+    padding-inline: 8px;
+  }
+  #rsMenu button .icon {
+    display: none;
+  }
+}
+@container (max-width:700px) {
+  .vyModes,
+  .vyFilters,
+  #rsMenu {
+    width: 100%;
+  }
+  .vyModes button,
+  .vyFilters label,
+  #rsMenu label {
+    flex: 1;
+  }
+  #vyRange,
+  #vyMethod,
+  #vySize,
+  #rsMenu select {
+    width: 100%;
+    max-width: none;
+  }
+}
+#vySystemView,
+#rsSky {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+#vySystemView {
+  position: relative;
+  overflow: hidden;
+  background: #070c17;
+}
+#rsSky {
+  touch-action: manipulation;
+}
+.rsOver,
+.rsTitle,
+#rsCaption,
+#rsDay,
+#rsEmpty {
+  position: absolute;
+  color: var(--slate);
+  text-shadow: 0 2px 4px #050715;
+}
+.rsTitle {
+  top: 18px;
+  left: var(--pad);
+  display: grid;
+  gap: 2px;
+  pointer-events: none;
+  max-width: calc(100% - 215px);
+}
+.rsTitle strong {
+  font-size: clamp(18px, 2.3cqw, 28px);
+  font-weight: 570;
+  letter-spacing: -0.035em;
+  color: #fafaff;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.rsOver {
+  top: 16px;
+  right: var(--pad);
+  display: flex;
+  gap: 7px;
+}
+.rsOver select,
+.rsOver button {
+  background: #121929b8;
+  border: 1px solid #343d53;
+  color: #c4cce0;
+  height: 34px;
+}
+.rsOver button[aria-pressed='true'] {
+  color: var(--lilac);
+  border-color: #66568e;
+  background: #292541;
+}
+#rsCaption,
+#rsDay {
+  bottom: 15px;
+  pointer-events: none;
+  font-size: 12px;
+}
+#rsCaption {
+  left: var(--pad);
+}
+#rsDay {
+  right: var(--pad);
+  color: #e9eaff;
+}
+#rsEmpty {
+  width: 100%;
+  padding: 30px;
+  text-align: center;
+  top: 39%;
+}
+#rsDeck {
+  --gutter: 139px;
+  padding: 13px var(--pad) 10px;
+  background: #10141f;
+  border-top: 1px solid #303449;
+}
+.rsControls {
+  margin-bottom: 10px;
+}
+#rsDeck .icon-only {
+  padding: 0;
+}
+#rsRate {
+  font-size: 12px;
+  color: var(--slate);
+  margin-left: 5px;
+}
+#rsSound {
+  min-width: 108px;
+}
+#rsSolo {
+  margin-left: auto;
+  min-width: 76px;
+}
+#rsPlay {
+  min-width: 84px;
+}
+#rsSolo[aria-pressed='true'],
+#rsSound[aria-pressed='true'] {
+  color: var(--cyan);
+  background: #1c3235;
+  border-color: #395354;
+}
+#rsRoll {
+  position: relative;
+}
+.rsRow {
+  display: grid;
+  grid-template-columns: calc(var(--gutter) - 34px) 34px 1fr;
+  align-items: center;
+}
+.rsRow button {
+  min-height: 24px;
+  font-size: 11px;
+  color: #bcc3d9;
+  line-height: 1;
+  border-radius: 5px;
+}
+.rsPick {
+  justify-content: flex-start;
+  gap: 7px;
+}
+.rsPick b {
+  font-size: 13px;
+  color: var(--track);
+  min-width: 23px;
+  font-weight: 640;
+}
+.rsPick:hover,
+.rsMute:hover {
+  background: #ffffff0b;
+}
+.rsPick[aria-pressed='true'] {
+  color: #fff;
+  background: color-mix(in srgb, var(--track) 14%, transparent);
+}
+.rsMute .icon {
+  width: 14px;
+  height: 14px;
+}
+.rsLane {
+  position: relative;
+  height: 100%;
+  background:
+    linear-gradient(90deg, #ffffff18 1px, transparent 1px) 0 0/25% 100%,
+    linear-gradient(90deg, #ffffff0d 1px, transparent 1px) 0 0/6.25% 100%;
+  border-right: 1px solid #ffffff20;
+  overflow: hidden;
+}
+.rsLane:before {
+  content: '';
+  position: absolute;
+  inset: 12% 0;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--track) 7%, transparent);
+}
+.rsRow:has(.rsPick[aria-pressed='true']) .rsLane:before {
+  background: color-mix(in srgb, var(--track) 14%, transparent);
+}
+.rsLane i {
+  position: absolute;
+  width: clamp(4px, 1.4%, 17px);
+  height: 43%;
+  top: 29%;
+  background: var(--track);
+  transform: translateX(-50%);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--track) 33%, transparent);
+  border-radius: 3px;
+}
+.rsMuted .rsLane,
+.rsMuted .rsMute {
+  opacity: 0.35;
+}
+#rsSeek {
+  position: absolute;
+  top: 0;
+  left: var(--gutter);
+  width: calc(100% - var(--gutter));
+  margin: 0;
+  height: 100%;
+  cursor: crosshair;
+}
+#rsSeek::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+#rsSeek::-webkit-slider-thumb {
+  height: 100%;
+  margin: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: #fff;
+  box-shadow: 0 0 6px #ffffff80;
+}
+#rsSeek::-moz-range-thumb {
+  height: 100%;
+  width: 2px;
+  border-radius: 1px;
+  background: #fff;
+}
+#rsSeek::-moz-range-track,
+#rsSeek::-moz-range-progress {
+  background: transparent;
+}
+.rsTicks {
+  display: grid;
+  grid-template-columns: var(--gutter) 1fr;
+  margin-top: 5px;
+  font-size: 10px;
+  color: #9fa8c5;
+}
+.rsTicks > span {
+  padding-left: 30px;
+}
+#rsTicks {
+  display: flex;
+  justify-content: space-between;
+}
+.rsPair {
+  display: grid;
+  grid-template-columns: 1fr 1fr 2fr 19px;
+  background: #101520;
+  padding: 10px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+}
+.rsPair b {
+  color: #e3e9ff;
+}
+.rsPair span {
+  color: var(--cyan);
+}
+.rsPair:hover {
+  background: #21293c;
+}
+.rsSettings label,
+#rsSources label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #c6cce2;
+}
+.rsSettings select {
+  width: auto;
+  min-width: 98px;
+}
+.rsSettings {
+  gap: 18px;
+}
+#rsSources label {
+  background: #121723;
+  border-radius: 6px;
+  min-width: 47px;
+  justify-content: center;
+  min-height: 33px;
+  cursor: pointer;
+  color: var(--track);
+  font-weight: 640;
+}
+#rsSources label:has(:disabled) {
+  opacity: 0.45;
+  cursor: default;
+}
+#rsSources input:checked {
+  background: var(--track);
+}
+#rsCount {
+  font-size: 12px;
+  color: #bdc7de;
+}
+#rsPlot {
+  height: clamp(145px, 24vh, 245px);
+  width: 100%;
+  background: #0a101e;
+  border-radius: 9px;
+}
+#rsFits:empty {
+  display: none;
+}
+#rsFits > div {
+  padding: 8px 12px;
+  background: #202839;
+  font-size: 12px;
+  color: #cbd5ed;
+  margin: 2px 0;
+}
+#rsFits strong {
+  font-size: 15px;
+  color: var(--cyan);
+}
+#rsFits b {
+  margin-left: auto;
+}
+#vyContent #rsMethod {
+  font-size: 12px;
+  color: #a6b1ca;
+}
+@container (max-width:670px) {
+  #rsRate {
+    display: none;
+  }
+  #rsDeck {
+    --gutter: 123px;
+  }
+  .rsControls {
+    gap: 4px;
+  }
+  .rsRow button {
+    font-size: 10px;
+  }
+  .rsPick {
+    gap: 3px;
+  }
+}
+@container (max-width:505px) {
+  #rsMenu button,
+  #rsMenu select,
+  .rsControls button,
+  #rsDeck select,
+  .rsOver select {
+    height: 31px;
+    padding-inline: 7px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  #rsMenu select,
+  #rsDeck select,
+  .rsOver select {
+    padding-right: 19px;
+  }
+  .rsOver {
+    right: 11px;
+    top: 12px;
+    gap: 4px;
+  }
+  .rsOver button {
+    height: 31px;
+  }
+  .rsTitle {
+    top: 13px;
+    max-width: calc(100% - 155px);
+    font-size: 11px;
+  }
+  #rsCaption,
+  #rsDay {
+    font-size: 10px;
+    bottom: 10px;
+  }
+  #rsDeck {
+    --gutter: 115px;
+    padding-inline: 10px;
+  }
+  #rsPlay {
+    min-width: 61px;
+  }
+  #rsSound {
+    min-width: 82px;
+  }
+  #rsSolo {
+    min-width: 53px;
+  }
+  #rsNotes,
+  #rsStart {
+    width: 24px;
+  }
+  .rsRow {
+    grid-template-columns: calc(var(--gutter) - 28px) 28px 1fr;
+  }
+  .rsRow button {
+    min-height: 28px;
+  }
+  .rsPick b {
+    min-width: 21px;
+  }
+  #rsTicks span:nth-child(even) {
+    display: none;
+  }
+}
+@container (max-width:410px) {
+  #rsSound {
+    min-width: 30px;
+    font-size: 0;
+    gap: 0;
+  }
+}
+@container (max-width:350px) {
+  #rsPlay {
+    min-width: 33px;
+    font-size: 0;
+    gap: 0;
+  }
+  #rsDeck select {
+    width: 82px;
+    padding-left: 5px;
+  }
+}
+@container (max-width:385px) {
+  #rsMenu button {
+    padding-inline: 5px;
+  }
+  #rsMenu select {
+    padding-left: 4px;
+  }
+  .vyModes button {
+    font-size: 11px;
+  }
+}
+@media (min-width: 861px) and (max-height: 795px) {
+  #rsDeck {
+    padding-block: 8px;
+  }
+  .rsRow button {
+    min-height: 21px;
+  }
+}
+@media (max-width: 530px) {
+  #vyContent .rsActions button {
+    font-size: 11px;
+    padding-inline: 8px;
+    gap: 5px;
+  }
+  .rsPair {
+    font-size: 11px;
+    gap: 4px;
+  }
+  .rsSettings {
+    gap: 7px;
+  }
+  #rsFits b {
+    margin-left: 0;
+  }
+}

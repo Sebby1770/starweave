@@ -17,9 +17,11 @@ export function voyagerPanel(root, tools, icon) {
       <div class="vyToolbar">
         <div class="vyModes" role="group" aria-label="View">
           <button id="vyMapTab">${icon('spark')}Star map</button>
+          <button id="vySystemTab">${icon('orrery')}System</button>
           <button id="vyPlotTab">${icon('layers')}Plot</button>
           <button id="vyListTab">${icon('library')}Catalog</button>
         </div>
+        <div id="rsMenu" hidden></div>
         <div class="vyFilters">
           ${select('Range', 'Distance from the Sun in light-years')}
           ${select('Method', 'Discovery method', '<option value="">All methods</option>')}
@@ -46,6 +48,7 @@ export function voyagerPanel(root, tools, icon) {
           </div>
           <button id="vyJourney" hidden></button>
         </div>
+        <div id="vySystemView" hidden></div>
         <div id="vyPlotView" hidden>
           <div class="vyPlotHead">
             ${select('Metric', 'Vertical axis', '<option value="radius">Radius</option><option value="mass">Mass</option><option value="temp">Temperature</option><option value="flux">Incident flux</option>')}
@@ -62,6 +65,7 @@ export function voyagerPanel(root, tools, icon) {
         </div>
         <div id="vyTip" hidden></div>
       </div>
+      <div id="rsDeck" hidden></div>
       <div class="vyTimeline">
         <div class="vyYearBox">
           ${button('Play', 'play', 'Play discovery history')}
