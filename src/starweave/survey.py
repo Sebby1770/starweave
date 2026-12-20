@@ -20,6 +20,7 @@ _MODULES = {
     "icons.js": "icon",
     "orrery-math.js": "dynamics",
     "survey-star.js": "createSurveyStar",
+    "survey-runner.js": "runSurveySearch",
     "survey-search.js": "createSurveySearch",
     "survey-samples.js": "surveySamples",
     "survey-panel.js": "surveyPanel",

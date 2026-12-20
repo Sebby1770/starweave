@@ -6,6 +6,7 @@ import { icon } from './icons.js'
 import { createSurvey } from './survey-view.js'
 import { createSurveyStar } from './survey-star.js'
 import { createSurveyPlots } from './survey-plots.js'
+import { runSurveySearch } from './survey-runner.js'
 import { createSurveySearch } from './survey-search.js'
 import { surveySamples } from './survey-samples.js'
 import { dynamics } from './orrery-math.js'
@@ -35,6 +36,7 @@ export function surveyWorkspace(enter) {
         createSurveyStar,
         createSurveyPlots,
         createSurveySearch,
+        runSurveySearch,
         surveySamples,
         dynamics,
         sources: globalThis.SurveyData,

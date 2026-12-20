@@ -30,6 +30,7 @@ export function createSurvey(root, tools, drivers) {
   let state,
     job,
     currentCSV,
+    simulation,
     frame = 0,
     phase = 0,
     eventIndex = 0,
@@ -322,16 +323,6 @@ export function createSurvey(root, tools, drivers) {
       state.mask ? null : { ...state.fit, detrend: state.options.detrend },
     )
 
-  function searchWorker() {
-    const solver = createSurveySearch()
-    self.onmessage = ({ data }) => {
-      try {
-        self.postMessage({ result: solver.scan(data.time, data.flux, data.options) })
-      } catch (error) {
-        self.postMessage({ error: error.message })
-      }
-    }
-  }
   function scan(source, options = defaults, mask = null) {
     pause()
     job?.terminate()
@@ -353,46 +344,17 @@ export function createSurvey(root, tools, drivers) {
       end()
       if (problem) return root.hidden ? undefined : error(problem)
       if (source.id === 'local') currentCSV = source
+      if (source.id === 'resonance') simulation = source
       if (source !== state?.source) mode = 'fold'
       state = { source, input, options, mask, result }
       select(result.best)
     }
-    function fallback() {
-      try {
-        accept({ result: solver.scan(input.time, input.flux, options) })
-      } catch (e) {
-        end()
-        error(e.message)
-      }
-    }
-    // Bundle only trusted function definitions. User observations are passed
-    // by structured clone and never interpolated into executable code.
-    const url = URL.createObjectURL(
-      new Blob([createSurveySearch.toString(), '\n(', searchWorker.toString(), ')()'], {
-        type: 'text/javascript',
-      }),
-    )
-    try {
-      const worker = new Worker(url)
-      job = worker
-      worker.onmessage = (e) => {
-        if (job === worker) accept(e.data)
-      }
-      worker.onerror = (e) => {
-        e.preventDefault()
-        if (job === worker) fallback()
-      }
-      worker.postMessage({ time: input.time, flux: input.flux, options })
-    } catch {
-      fallback()
-    } finally {
-      URL.revokeObjectURL(url)
-    }
+    job = drivers.runSurveySearch(createSurveySearch, input, options, accept)
   }
 
   function choose() {
     modal('Choose a light curve')
-    for (const item of currentCSV ? [currentCSV, ...choices] : choices) {
+    for (const item of [simulation, currentCSV, ...choices].filter(Boolean)) {
       const label = item.kic ? 'NASA Kepler · Quarter 1 · KIC ' + item.kic : item.mission
       action(
         item.kic ? 'spark' : item.id === 'local' ? 'upload' : 'planet',
@@ -561,7 +523,8 @@ export function createSurvey(root, tools, drivers) {
     if (document.hidden) pause()
   })
   function show(target) {
-    const source = target && sources.find((item) => item.id === target)
+    const source =
+      target?.id === 'resonance' ? target : target && sources.find((item) => item.id === target)
     document.title = (state ? state.source.name + ' · ' : '') + 'Starweave Survey'
     if (source) scan(source)
     else if (state) draw()

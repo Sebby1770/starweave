@@ -180,3 +180,26 @@ assert.throws(() => evaluate(t, f, 6), /period/)
 console.log(
   'Survey recovered both Kepler periods, two injected planets and an eclipsing pair. Null and size checks passed.',
 )
+
+// The shared runner must deliver asynchronously and allow cancellation even
+// when a standalone viewer has no Worker support.
+const { runSurveySearch } = await import('../../src/starweave/static/survey-runner.js')
+const input = { time: [0, 1], flux: [1, 1], referencePeriod: 7 }
+const settings = { minPeriod: 0.5, maxPeriod: 10 }
+const local = () => ({ scan: (...args) => args })
+let calls = 0
+const discarded = runSurveySearch(local, input, settings, () => calls++)
+discarded.terminate()
+const completed = new Promise((resolve) => {
+  runSurveySearch(local, input, settings, (message) => {
+    calls++
+    resolve(message)
+  })
+})
+assert.equal(calls, 0)
+assert.deepEqual(await completed, { result: [input.time, input.flux, settings] })
+assert.equal(calls, 1)
+const failure = await new Promise((resolve) => {
+  runSurveySearch(createSurveySearch, input, settings, resolve)
+})
+assert.match(failure.error, /40 and 20,000/)
