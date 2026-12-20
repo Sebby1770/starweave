@@ -29,7 +29,7 @@ layer leaves the decision about whether to paint it with the seed.
 | Flag / command | Meaning |
 | --- | --- |
 | `studio [--open] [--port PORT]` | Open the editor on loopback. Default port 8741. |
-| `voyager [--planet NAME] [--within LY] [--method NAME] [--size CLASS] [--year YYYY] [--out FILE]` | Build an offline [Voyager](voyager.md) map or query the bundled archive as CSV or JSON. [Filters and units](voyager-cli.md). |
+| `voyager [--view VIEW] [--planet NAME] [--within LY] [--method NAME] [--size CLASS] [--year YYYY] [--out FILE]` | Build an offline [Voyager](voyager.md) map or query the bundled archive as CSV or JSON. [Filters and units](voyager-cli.md). |
 | `survey [--csv DATA] [--out survey.html]` | Generate [Survey](survey.md) as a single HTML file. Opening it runs the transit search. A supplied CSV is embedded in the file. |
 | `survey --verify REPORT.json` | Refit declared periods and check the selected events in exported analysis JSON. No network or browser required. |
 | `orbit [SEED] [--biome NAME] [--sea N] [--out planet.html]` | Build an [interactive planet](orbit.md) from a seed. Defaults to Aurelia. |

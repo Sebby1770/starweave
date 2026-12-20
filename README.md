@@ -1,17 +1,33 @@
 # Starweave
 
-**Explore 6,460 exoplanets, recover a transit in real telescope data, or design a world of your own.**
+**Hear seven planets orbit one star. Then try to recover their periods from starlight.**
 
-[**Download Voyager**](examples/voyager.zip?raw=1) · [Run Studio](#run-studio) · [Search Kepler data](#recover-a-planets-period) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
+[**Download Voyager**](examples/voyager.zip?raw=1) · [Play a system](docs/resonance.md) · [Run Studio](#run-studio) · [Search Kepler data](#recover-a-planets-period) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
 
-![Voyager centered on the Sun, with the seven planets of TRAPPIST-1 and a discovery timeline](docs/voyager.png)
+![The seven planets of TRAPPIST-1 in Voyager, with a note for each orbit](docs/resonance.png)
 
-Unzip the download and open **Voyager.html** in a browser. The map works
-offline with no installation. Its [NASA Exoplanet Archive snapshot](docs/voyager-data.md)
-contains 6,488 planets. Of these, 6,460 have the positions and distances
-needed to put 4,849 host stars on a 3D map. Planet portraits are fictional.
+Unzip the download, open **Voyager.html** and choose **System**. Turn on
+sound. Each planet rings once per orbit, timed by its catalog period.
+Select **Solo e** to hear one planet or choose **Period ratios** to play
+a pair. Save a stereo WAV or a 20-second WebM. The viewer works offline.
+
+Try **Simulate transits → Find period → Mask dip & search**. Given only
+the 5,761 simulated brightness samples and their times, the search recovers
+periods of **1.51086 and 2.42209 days** for TRAPPIST-1 b and c. The
+[experiment](docs/resonance.md) uses illustrative phases and idealized
+orbits. [Survey](#recover-a-planets-period) also includes two real Kepler
+observations.
+
+Explore **6,460 exoplanets around 4,849 stars** on a 3D map. These are the
+planets with positions and distances in the 6,488-row
+[NASA Exoplanet Archive snapshot](docs/voyager-data.md). Portraits are
+fictional. Of the mapped planets, 6,102 have periods you can play.
 
 ## Start near the Sun
+
+![Voyager centered on the Sun with the discovery timeline](docs/voyager.png)
+
+Choose **Star map** to return to the neighborhood around the Sun.
 
 1. **Compare** the seven TRAPPIST-1 planets with Earth. Drag the map
    to change your viewpoint or select a star to explore its planets.
@@ -117,7 +133,7 @@ in the running editor. You can also generate portable HTML files and a
 simulated light curve directly from a checkout.
 
 ```sh
-PYTHONPATH=src python3 -m starweave voyager --out voyager.html
+PYTHONPATH=src python3 -m starweave voyager --view system --planet "TRAPPIST-1 e" --out system.html
 PYTHONPATH=src python3 -m starweave voyager --within 100 --method Transit --out nearby.csv
 PYTHONPATH=src python3 -m starweave survey --out survey.html
 PYTHONPATH=src python3 -m starweave survey --csv examples/kepler.csv --out blind.html
@@ -258,6 +274,7 @@ contact sheets, morph frames, ASCII art, zines, charts and the SQLite catalogue.
 
 | Question | Implementation |
 | --- | --- |
+| Can a search recover a known signal? | The [transit model](docs/resonance-method.md) integrates overlapping planet silhouettes. [Tests](tests/browser/resonance-model.js) cover every host and recover two injected periods through the same search used on telescope data. |
 | How does Voyager route between stars? | [Subset dynamic programming](src/starweave/static/voyager-catalog.js) solves an open path from the Sun. [Tests](tests/browser/voyager-catalog.js) compare the result with exhaustive search and cross-check every mapped CSV row against Python. |
 | How does Survey search unevenly spaced observations? | A [worker](src/starweave/static/survey-search.js) tracks the rolling median with a Fenwick tree, scans a uniform frequency grid and refines distinct peaks. [Tests](tests/browser/survey-search.js) cover gaps, multiple signals, harmonics and null cases. |
 | Can another implementation check the fit? | The [Python verifier](src/starweave/survey_check.py) rebuilds the rolling median with a segment tree and refits the declared periods. [Offline tests](tests/browser/survey-portable.js) also check rejection of an altered depth. |
@@ -293,6 +310,7 @@ npm run test:dynamics
 npm run test:search
 npm run test:survey
 VERIFY_PYTHON=python npm run test:voyager
+VERIFY_PYTHON=python npm run test:resonance
 VERIFY_PYTHON=python npm run test:portable
 npm run test:orrery
 # Additional container and timing checks require ffmpeg and ffprobe.

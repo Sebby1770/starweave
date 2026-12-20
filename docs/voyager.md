@@ -35,6 +35,14 @@ step through the current selection in order of distance.
   light-years. The only match is 51 Peg b. Press **Play** to see the
   other nearby discoveries appear.
 
+## Listen to orbits
+
+Select **System** to [play the planets](resonance.md). Each track marks
+when its planet reaches the front of its illustrative circular orbit.
+Choose **Simulate transits** to test whether the same periods can be
+recovered from a noisy synthetic light curve. You can export the unmasked
+samples as CSV, save a still, hear the mix as a WAV or make a WebM clip.
+
 ## Plan a trip
 
 Open **Route → Near the Sun** on a fresh map. The five-stop sample starts

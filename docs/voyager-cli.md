@@ -5,6 +5,7 @@ using Python 3.10 or later. From a checkout, run these in the repository root.
 
 ```sh
 PYTHONPATH=src python3 -m starweave voyager --out voyager.html
+PYTHONPATH=src python3 -m starweave voyager --view system --planet "TRAPPIST-1 e" --out system.html
 PYTHONPATH=src python3 -m starweave voyager --planet "TRAPPIST-1 e" --within 100 --out nearby.html
 PYTHONPATH=src python3 -m starweave voyager --within 100 --method Transit --size small --out small.csv
 PYTHONPATH=src python3 -m starweave voyager --within 100 --year 1995 --out early.json
@@ -19,7 +20,11 @@ place of `PYTHONPATH=src python3 -m starweave voyager`.
   Open it in a browser, change the filters and select other planets offline.
   With no arguments, the command writes `voyager.html` and the map starts
   within 100 light-years. Specifying a filter without `--within` opens the
-  full distance range.
+  full distance range. Use `--view system` to open the
+  [orbital player and transit simulation](resonance.md). The other choices
+  are `map` (default), `plot` and `list`. The Python equivalent is
+  `render_voyager(view="system", planet="TRAPPIST-1 e")`. Only HTML
+  accepts a view. The player includes siblings outside the map filters.
 - **CSV** and **JSON** include only matching planets with positions, sorted
   by increasing distance and then planet name. Without filters, these
   formats include every mappable planet. CSV has one header row. JSON

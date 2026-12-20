@@ -8,6 +8,13 @@ All notable changes to Starweave are documented here. The format is based on
 
 ### Added
 
+- Voyager’s System view turns catalog periods into animated orbits and
+  stereo music. Compare adjacent period ratios, solo planets and export
+  a captioned PNG, stereo WAV or synchronized WebM. Start the offline
+  player with `starweave voyager --view system`.
+- Simulate noisy multi-planet transits and recover periods using Survey.
+  Mask successive candidates, export the original samples or send them
+  to the full Survey workspace in Studio.
 - Voyager maps 6,460 planets around 4,849 hosts from a pinned NASA
   Exoplanet Archive snapshot. Explore a 3D star map, discovery timeline,
   sortable catalog and population plots. Compare radii, plan routes

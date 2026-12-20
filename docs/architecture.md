@@ -265,7 +265,7 @@ exercise contention, failed producers, limits and eviction. The
 
 ## Searching observations in Survey
 
-The [browser worker](../src/starweave/static/survey-view.js) runs separately
+The [browser worker](../src/starweave/static/survey-runner.js) runs separately
 from the rendering engine. A new scan terminates an older job. Only times,
 fluxes and options enter the worker. The application supplies trusted
 function definitions through a blob URL and sends the inputs by structured
@@ -306,6 +306,20 @@ Store the winning predecessor and reconstruct the path from the cheapest
 final stop. There is no return leg. At eight stops this takes at most
 1,024 reachable states, compared with 40,320 possible orders. The tests
 enumerate all orders for an independent check.
+
+The [System view](resonance.md) shares a [period model](../src/starweave/static/resonance-model.js)
+between the orbit renderer, audio sequencer and synthetic photometry.
+Each score event has an absolute simulated day. The live instrument
+schedules ahead on the audio clock. A [movie](../src/starweave/static/resonance-film.js)
+recreates the same instants from integer frame numbers and synthesizes
+a separate stereo track at 48 kHz. Export time is independent of playback
+speed on the host machine.
+
+The [transit experiment](resonance-method.md) integrates the union of
+overlapping silhouettes before adding seeded noise. Only numeric arrays
+and settings cross the [search worker](../src/starweave/static/survey-runner.js)
+boundary. Changing inputs or closing the dialog cancels the active job.
+The same solver runs locally if worker creation fails.
 
 The [single-file compiler](../src/starweave/voyager.py) embeds the snapshot
 and initial filters as inert JSON. It includes the same local rendering
