@@ -1,3 +1,12 @@
+import { simulateGravity } from './gravity-engine.js'
+import { createGravityStage } from './gravity-stage.js'
+import { gravityPlot } from './gravity-plot.js'
+import { gravityPanel } from './gravity-panel.js'
+import { gravitySweep } from './gravity-sweep.js'
+import { gravityData } from './gravity-data.js'
+import { runGravity } from './gravity-runner.js'
+import { gravityExport } from './gravity-export.js'
+import { createGravity } from './gravity-view.js'
 import { encodeFilm } from './video.js'
 import { renderResonanceFilm } from './resonance-film.js'
 import { resonanceModel } from './resonance-model.js'
@@ -60,6 +69,15 @@ export function voyagerWorkspace(enter, visit, survey) {
         const data = await loading
         if (request !== current) return
         view = createVoyager(root, tools, {
+          simulateGravity,
+          createGravityStage,
+          gravityPlot,
+          gravityPanel,
+          gravitySweep,
+          gravityData,
+          runGravity,
+          gravityExport,
+          createGravity,
           encodeFilm,
           renderResonanceFilm,
           resonanceModel,

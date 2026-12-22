@@ -60,6 +60,10 @@ class SiteBuildTests(unittest.TestCase):
                 "resonance.js",
                 "resonance.css",
                 *(f"resonance-{name}.js" for name in ("audio", "model", "stage", "lab", "film")),
+                "gravity.css",
+                *(f"gravity-{name}.js" for name in (
+                    "engine", "stage", "data", "runner", "export", "view", "plot", "panel", "sweep"
+                )),
                 "survey-runner.js",
                 "voyager.js",
                 "voyager.css",

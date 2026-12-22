@@ -45,7 +45,7 @@ export function createVoyager(root, tools, drivers) {
   const dialog = $('Dialog'),
     content = $('Content')
   const ranges = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, db.extent]
-  const modes = ['map', 'system', 'plot', 'list']
+  const modes = ['map', 'system', 'gravity', 'plot', 'list']
   let initialized = false,
     filters,
     view = 'map',
@@ -103,7 +103,7 @@ export function createVoyager(root, tools, drivers) {
       )
     },
   })
-  const system = drivers.createResonance({
+  const workspace = {
     drivers,
     db,
     root,
@@ -118,7 +118,9 @@ export function createVoyager(root, tools, drivers) {
       selected = planet
       refresh()
     },
-  })
+  }
+  const system = drivers.createResonance(workspace)
+  const gravity = drivers.createGravity(workspace)
   function spinMap(active) {
     spin = active
     map.setSpin(active)
@@ -133,6 +135,7 @@ export function createVoyager(root, tools, drivers) {
   }
   function pause() {
     system.pause()
+    gravity.pause()
     stopTime()
     clearInterval(journey)
     journey = 0
@@ -300,6 +303,10 @@ export function createVoyager(root, tools, drivers) {
       pressed(id + 'Tab', mode === view)
     }
     system.display(view === 'system', selected)
+    gravity.display(view === 'gravity', selected)
+    if (view === 'gravity') {
+      root.querySelector('.vyFilters').hidden = root.querySelector('.vyTimeline').hidden = true
+    }
     if (view === 'map') {
       map.setRoute(routeVisible() ? stops.map((p) => p.host) : [])
       map.setData([...results.systems.values()], selected?.host, Math.max(1, filters.within), focus)
@@ -336,6 +343,7 @@ export function createVoyager(root, tools, drivers) {
   for (const [id, mode] of [
     ['MapTab', 'map'],
     ['SystemTab', 'system'],
+    ['GravityTab', 'gravity'],
     ['PlotTab', 'plot'],
     ['ListTab', 'list'],
   ]) {
@@ -580,6 +588,7 @@ export function createVoyager(root, tools, drivers) {
   }
   text('Credit', 'NASA Exoplanet Archive · ' + data.date)
   $('Help').onclick = $('Credit').onclick = () => {
+    if (view === 'gravity') return gravity.guide()
     modal('About Voyager')
     message(
       'Drag to rotate. Scroll or pinch to zoom. Select a star or use Find planet (/) to search across all filters. Selecting a search result widens filters as needed.',
@@ -639,7 +648,7 @@ export function createVoyager(root, tools, drivers) {
       for (const p of matches.slice(0, 30)) {
         const b = action(
           p.name,
-          () => locate(p, view === 'system' ? view : 'map'),
+          () => locate(p, ['system', 'gravity'].includes(view) ? view : 'map'),
           'planet',
           'vyMatch',
         )
@@ -867,6 +876,7 @@ export function createVoyager(root, tools, drivers) {
     const params = new URLSearchParams({ ...filters, view, metric: $('Metric').value })
     if (selected) params.set('planet', selected.name)
     if (view === 'system') system.share(params)
+    if (view === 'gravity') gravity.share(params)
     for (const p of stops) params.append('stop', p.name)
     return location.href.split('#')[0] + '#voyager?' + params
   }
@@ -877,7 +887,8 @@ export function createVoyager(root, tools, drivers) {
   $('Export').onclick = () => {
     modal('Export Voyager')
     const chart = view === 'plot'
-    if (view === 'system') system.exports()
+    if (view === 'gravity') gravity.exports()
+    else if (view === 'system') system.exports()
     else if (view !== 'list')
       content.append(
         action(
@@ -937,6 +948,7 @@ export function createVoyager(root, tools, drivers) {
     if (view === 'map') map.resize()
     if (view === 'plot') chart()
     if (view === 'system') system.draw()
+    if (view === 'gravity') gravity.draw()
   }
   new ResizeObserver(resize).observe($('Stage'))
   document.addEventListener('visibilitychange', () => {
@@ -955,7 +967,9 @@ export function createVoyager(root, tools, drivers) {
       const metric = params.get('metric')
       $('Metric').value = ['mass', 'temp', 'flux'].includes(metric) ? metric : 'radius'
       initialized = true
-      if (view === 'system' && selected && params.get('planet')) reveal([selected])
+      if (['system', 'gravity'].includes(view) && selected && params.get('planet'))
+        reveal([selected])
+      if (view === 'gravity') gravity.restore(params)
       refresh(!!params.get('planet') && !stops.length)
       if (view === 'system') system.restore(params)
       if (view === 'map' && stops.length && routeVisible())
@@ -967,6 +981,7 @@ export function createVoyager(root, tools, drivers) {
     show,
     pause() {
       pause()
+      gravity.suspend()
       if (dialog.open) dialog.close()
     },
   }

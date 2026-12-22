@@ -1,0 +1,744 @@
+/* Voyager shares one tab strip between the catalog and both instruments. */
+@container (max-width: 1010px) {
+  .vyModes .icon {
+    display: none;
+  }
+  .vyModes button {
+    padding-inline: 8px;
+  }
+}
+@container (max-width: 847px) {
+  .vyModes button {
+    padding-inline: 6px;
+  }
+}
+@container (max-width: 758px) {
+  .vyModes,
+  .vyFilters,
+  #rsMenu,
+  #gvMenu {
+    width: 100%;
+  }
+  .vyModes button,
+  .vyFilters label,
+  #rsMenu label,
+  #gvMenu label {
+    flex: 1;
+  }
+  #vyRange,
+  #vyMethod,
+  #vySize,
+  #rsMenu select,
+  #gvMenu select {
+    width: 100%;
+    max-width: none;
+  }
+}
+@container (max-width:434px) {
+  .vyModes button {
+    padding-inline: 3px;
+    font-size: 11px;
+  }
+}
+@container (max-width:345px) {
+  .vyModes {
+    gap: 0;
+    padding: 2px;
+  }
+  .vyModes button {
+    padding-inline: 2px;
+    font-size: 10.5px;
+  }
+}
+#gvMenu,
+.gvLine,
+.gvBar,
+.gvTools,
+.gvValues,
+.gvField,
+.gvTime {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+#gvMenu .bordered,
+#gvMenu select,
+#gvDeck select {
+  height: 34px;
+  font-size: 12px;
+}
+#gvMenu select {
+  width: min(220px, 25cqw);
+}
+#gvMenu .bordered {
+  padding-inline: 11px;
+}
+#vyGravityView,
+#gvSky {
+  height: 100%;
+  width: 100%;
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+#gvSky {
+  cursor: grab;
+  outline-offset: -3px;
+  touch-action: none;
+}
+#gvSky:active {
+  cursor: grabbing;
+}
+#gvEmpty,
+#gvLoading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: 32px;
+  color: #cbd4e8;
+  background: #090f1f;
+}
+.gvHud,
+.gvCamera,
+.gvTools,
+#gvZoom {
+  position: absolute;
+  color: #b3bdd6;
+  text-shadow: 0 1px 6px #010309;
+}
+.gvHud {
+  top: 19px;
+  left: var(--pad);
+  pointer-events: none;
+  max-width: calc(100% - 110px);
+}
+.gvHud h2 {
+  font-size: clamp(21px, 2.5cqw, 32px);
+  font-weight: 590;
+  line-height: 1.15;
+  color: #f7f9ff;
+  letter-spacing: -0.04em;
+  margin-bottom: 5px;
+  overflow-wrap: anywhere;
+}
+.gvCamera {
+  right: var(--pad);
+  top: 21px;
+  display: grid;
+  gap: 5px;
+}
+.gvCamera button,
+.gvTools button {
+  height: 32px;
+  font-size: 12px;
+  background: #111a2bdd;
+  color: #c5cce0;
+  border: 1px solid #35405a;
+}
+.gvCamera button:hover,
+.gvTools button:hover {
+  background: #2b3552;
+}
+.gvTools {
+  bottom: 15px;
+  left: var(--pad);
+  gap: 6px;
+}
+.gvTools button {
+  padding-inline: 10px;
+  gap: 6px;
+}
+.gvTools button[aria-pressed='true'] {
+  color: var(--cyan);
+  background: #102d34e8;
+  border-color: #315255;
+}
+#gvGhost i {
+  width: 17px;
+  border-top: 2px dashed currentColor;
+}
+#gvGhost[aria-pressed='true'] {
+  background: #27233ee8;
+  color: #d2c1ff;
+  border-color: #4e456f;
+}
+#gvZoom {
+  right: var(--pad);
+  bottom: 19px;
+  font-size: 12px;
+}
+#gvDeck {
+  background: #10141f;
+  border-top: 1px solid #32374b;
+  padding: 14px var(--pad) 11px;
+}
+.gvBar {
+  gap: 10px;
+}
+#gvPlay {
+  height: 35px;
+  min-width: 86px;
+}
+.gvTime {
+  gap: 5px;
+  font-size: 12px;
+  flex-wrap: wrap;
+  color: var(--slate);
+}
+#gvTime {
+  font-weight: 590;
+  color: #f5f5fb;
+  font-size: 14px;
+}
+.gvMetricBox {
+  margin-left: auto;
+}
+.gvValues {
+  margin: 15px 0 9px;
+  gap: 18px;
+  color: #a7b1ca;
+  flex-wrap: wrap;
+  font-size: 12px;
+}
+#gvTest,
+#gvReference {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--cyan);
+  font-weight: 510;
+}
+#gvReference {
+  color: #cbb9fa;
+}
+#gvTest:before,
+#gvReference:before {
+  content: '';
+  display: block;
+  width: 17px;
+  border-top: 2px solid;
+}
+#gvReference:before {
+  border-top-style: dashed;
+}
+#gvDelta {
+  margin-left: auto;
+}
+.gvGraph {
+  display: grid;
+  grid-template-columns: 67px 1fr;
+  grid-template-rows: clamp(76px, 11vh, 141px) auto;
+  font-size: 10px;
+  color: #aeb9d1;
+}
+.gvBounds {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 2px 7px 2px 0;
+}
+.gvPlotBox {
+  position: relative;
+}
+#gvPlot,
+#gvSeek {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+#gvSeek {
+  cursor: crosshair;
+}
+#gvSeek::-webkit-slider-runnable-track {
+  height: 100%;
+  background: transparent;
+}
+#gvSeek::-webkit-slider-thumb {
+  height: 100%;
+  margin: 0;
+  width: 2px;
+  border-radius: 1px;
+  background: #fff;
+  box-shadow: 0 0 8px #ffffff80;
+}
+#gvSeek::-moz-range-track,
+#gvSeek::-moz-range-progress {
+  background: transparent;
+}
+#gvSeek::-moz-range-thumb {
+  height: 100%;
+  width: 2px;
+  border-radius: 1px;
+  background: #fff;
+}
+#gvTicks {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  margin-top: 5px;
+}
+#gvSide {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: auto;
+  border-left: 1px solid var(--rim);
+  background: #151822;
+  padding: 24px clamp(17px, 1.8vw, 30px) 18px;
+}
+#gvSide h2 {
+  letter-spacing: -0.025em;
+  font-size: 21px;
+  font-weight: 620;
+}
+.gvLine,
+.gvField {
+  justify-content: space-between;
+}
+#gvSide .gvField {
+  margin-top: 17px;
+  color: #c4ccdf;
+  font-size: 12px;
+}
+.gvField > .vySelect {
+  width: 57%;
+}
+#gvSide .vySelect select {
+  height: 35px;
+  color: #f1f1f8;
+  font-weight: 530;
+  text-overflow: ellipsis;
+}
+#gvControls,
+#gvResults {
+  border-top: 1px solid #313649;
+  margin-top: 19px;
+}
+.gvSlider {
+  margin: 17px 0;
+}
+.gvSlider > .gvLine {
+  color: #d5d9ea;
+  font-weight: 520;
+}
+.gvSlider > .gvLine span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: #cbbaff;
+}
+#gvSide .gvSlider input[type='number'] {
+  text-align: right;
+  width: 76px;
+  height: 31px;
+  background: #212536;
+  border-color: #3a4056;
+  padding: 0 7px;
+  font-size: 13px;
+}
+#gvSide .gvSlider input[type='number']::-webkit-inner-spin-button {
+  appearance: none;
+}
+#gvSide .gvSlider input[type='range'] {
+  margin: 10px 0 6px;
+  display: block;
+}
+#gvMassNote,
+#gvKickNote,
+.gvNumerics,
+.gvFoot,
+#gvUnavailable {
+  font-size: 12px;
+  color: #a7b3cd;
+}
+#gvStop,
+#gvUnavailable,
+#gvNotice:not(:empty) {
+  font-size: 12px;
+  color: #ffc992;
+  line-height: 1.55;
+  margin-top: 14px;
+}
+#gvStop {
+  border: 1px solid #584430;
+  background: #31261f;
+  padding: 10px;
+  border-radius: 8px;
+}
+.gvReadout {
+  margin: 16px 0 10px;
+  font-size: 12px;
+  color: #b7c4d8;
+}
+#gvGap {
+  color: var(--cyan);
+  font-size: 17px;
+  font-weight: 580;
+  letter-spacing: -0.03em;
+}
+#gvJumps {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 17px;
+}
+#gvJumps button {
+  position: relative;
+  display: grid;
+  flex: 1;
+  text-align: left;
+  gap: 4px;
+  justify-content: start;
+  background: #1e2433;
+  border: 1px solid #31394e;
+  padding: 11px;
+}
+#gvJumps button:hover {
+  background: #252b3c;
+  border-color: #5b5776;
+}
+#gvJumps .icon {
+  position: absolute;
+  right: 6px;
+  top: 9px;
+  width: 13px;
+}
+#gvJumps small,
+#gvJumps span {
+  color: #a6b2ce;
+  font-size: 11px;
+  font-weight: 480;
+}
+#gvJumps strong {
+  font-size: 14px;
+  font-weight: 570;
+  color: #ebedfa;
+}
+.gvNumerics {
+  margin: 9px 0;
+}
+.gvNumerics b {
+  font-weight: 500;
+  color: #d4daef;
+}
+.gvFoot {
+  margin-top: auto;
+  padding-top: 12px;
+  line-height: 1.55;
+}
+.gvFoot button {
+  margin-top: 5px;
+}
+@media (min-width: 861px) and (max-height: 835px) {
+  #gvSide {
+    padding-block: 15px;
+  }
+  #gvSide .gvField,
+  #gvResults,
+  #gvControls,
+  .gvReadout {
+    margin-top: 12px;
+  }
+  .gvSlider {
+    margin: 11px 0;
+  }
+  .gvNumerics {
+    margin: 6px 0;
+  }
+  #gvJumps {
+    margin-bottom: 10px;
+  }
+  .gvFoot {
+    padding-top: 5px;
+  }
+}
+@media (max-width: 860px) {
+  #gvSide {
+    overflow: visible;
+    padding: 18px var(--pad);
+    border-top: 1px solid var(--rim);
+    border-left: 0;
+  }
+}
+@container (max-width:758px) {
+  #gvMenu select {
+    width: 100%;
+  }
+  #gvDelta {
+    display: none;
+  }
+}
+@container (max-width:575px) {
+  .gvHud {
+    font-size: 11px;
+    top: 14px;
+  }
+  .gvCamera {
+    top: 14px;
+  }
+  .gvTools {
+    gap: 4px;
+    bottom: 9px;
+  }
+  .gvTools button {
+    padding-inline: 7px;
+    gap: 4px;
+    height: 30px;
+    font-size: 11px;
+  }
+  #gvZoom {
+    bottom: 15px;
+    font-size: 11px;
+  }
+  .gvBar {
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  #gvPlay {
+    min-width: 72px;
+    padding-inline: 10px;
+    height: 32px;
+  }
+  #gvStart {
+    width: 24px;
+  }
+  .gvTime {
+    flex: 1;
+    font-size: 11px;
+    gap: 3px;
+  }
+  #gvTime {
+    font-size: 12px;
+  }
+  #gvDeck select {
+    font-size: 11px;
+    padding-left: 7px;
+    height: 32px;
+  }
+  .gvMetricBox {
+    order: 2;
+    width: 100%;
+  }
+  .gvValues {
+    gap: 4px;
+    font-size: 11px;
+    margin: 9px 0;
+    justify-content: space-between;
+  }
+  .gvGraph {
+    grid-template-columns: 56px 1fr;
+  }
+  #gvTicks span:nth-child(even) {
+    display: none;
+  }
+  #gvTest:before,
+  #gvReference:before {
+    width: 9px;
+  }
+  #gvTest,
+  #gvReference {
+    gap: 4px;
+  }
+}
+@container (max-width:365px) {
+  #gvZoom {
+    display: none;
+  }
+  #gvJumps button {
+    padding: 8px;
+  }
+  .gvTools button .icon {
+    display: none;
+  }
+}
+#gvSweep {
+  color: var(--cyan);
+  background: #1b2f36;
+  border-color: #345159;
+}
+#gvSweep:hover:not(:disabled) {
+  background: #263e48;
+  border-color: #42766f;
+}
+.gvScanInfo,
+.gvLegend {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 7px;
+  font-size: 12px;
+  color: #bcc6e0;
+}
+#gvGrid {
+  display: grid;
+  grid-template-columns: 48px repeat(9, minmax(0, 1fr));
+  gap: 4px;
+  align-items: center;
+  font-size: 12px;
+}
+#gvGrid span {
+  text-align: center;
+  color: #c0cbe3;
+}
+#gvGrid .gvCell {
+  height: clamp(27px, 4.5dvh, 42px);
+  min-height: 24px;
+  border-radius: 5px;
+  font-size: 12px;
+  background: #1d2538;
+}
+#gvGrid .gvCell:hover:not(:disabled),
+#gvGrid .gvCell[aria-pressed='true'] {
+  outline: 2px solid white;
+  outline-offset: 0;
+}
+#gvGrid .gvCell.gvStopped {
+  font-size: 16px;
+  color: #ffd4b8;
+  background: repeating-linear-gradient(135deg, #201d2c 0 5px, #342938 5px 8px);
+}
+.gvLegend {
+  justify-content: center;
+  font-size: 11px;
+}
+.gvLegend i {
+  background: linear-gradient(90deg, #1b223f, #374594, #36a7c3, #79e7c7, #ffdd95);
+  width: 22%;
+  height: 7px;
+  border-radius: 3px;
+}
+.gvLegend b {
+  margin-left: 12px;
+  font-size: 15px;
+  color: #ffd4b8;
+}
+#gvRead {
+  border-radius: 7px;
+  background: #0f1523;
+  padding: 10px;
+  font-weight: 540;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#vyContent #gvExplain {
+  color: #acb6d0;
+  font-size: 12px;
+}
+@container (max-width:850px) {
+  #gvMenu select {
+    width: 150px;
+  }
+}
+@container (max-width:758px) {
+  #gvMenu select {
+    width: 100%;
+  }
+}
+@container (max-width:430px) {
+  #gvMenu {
+    gap: 5px;
+  }
+  #gvMenu .bordered {
+    padding: 0 8px;
+    font-size: 11px;
+    gap: 4px;
+  }
+  #gvMenu .bordered .icon {
+    display: none;
+  }
+}
+@media (max-width: 580px) {
+  #gvGrid {
+    gap: 3px;
+    grid-template-columns: 32px repeat(9, minmax(0, 1fr));
+    font-size: 10px;
+  }
+  #gvGrid .gvCell {
+    font-size: 10px;
+    height: 32px;
+  }
+  #gvRead {
+    font-size: 11px;
+  }
+  #gvChoices button {
+    font-size: 11px;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 412px) {
+  #gvGrid {
+    grid-template-columns: 28px repeat(9, minmax(0, 1fr));
+    font-size: 9px;
+    gap: 2px;
+  }
+  #gvGrid .gvCell {
+    font-size: 0;
+    border-radius: 3px;
+  }
+  #gvGrid .gvCell[aria-pressed='true'] {
+    outline-width: 1.5px;
+  }
+  #gvChoices button {
+    padding-inline: 7px;
+    gap: 4px;
+  }
+}
+#gvSummary {
+  font-size: 12px;
+  color: #b4eee5;
+  letter-spacing: 0.01em;
+  margin-top: 3px;
+}
+#vyContent .bordered {
+  white-space: normal;
+  min-height: 37px;
+  height: auto;
+  padding-block: 7px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+#gvGrid .gvCell:focus-visible {
+  outline-color: #fff;
+}
+@container (max-width:530px) {
+  #gvSummary {
+    font-size: 10px;
+  }
+}
+@media (max-width: 450px) {
+  .gvLegend {
+    gap: 4px;
+    font-size: 10px;
+  }
+  .gvLegend b {
+    margin-left: 3px;
+  }
+  .gvLegend i {
+    width: 17%;
+  }
+}
+#gvSound[aria-pressed='true'] {
+  color: var(--cyan);
+  background: #192f35;
+}
+@container (max-width:370px) {
+  #gvSound {
+    width: 24px;
+  }
+  #gvPlay {
+    min-width: 49px;
+  }
+  #gvPlay .icon {
+    display: none;
+  }
+  .gvTime {
+    font-size: 10px;
+  }
+  #gvTime {
+    font-size: 11px;
+  }
+}

@@ -134,7 +134,7 @@ class VoyagerViewerTests(unittest.TestCase):
             path = Path(d) / "viewer.html"
             planet = "TRAPPIST-1 e"
             args = ["voyager", "--planet", planet, "--out", str(path)]
-            for view in ("system", "plot", "list", "map"):
+            for view in ("system", "gravity", "plot", "list", "map"):
                 with self.subTest(view=view):
                     self.assertEqual(main([*args, "--view", view]), 0)
                     initial = payload(path.read_text(encoding="utf-8"))["initial"]
@@ -142,7 +142,7 @@ class VoyagerViewerTests(unittest.TestCase):
                     self.assertEqual(initial["planet"], planet)
 
     def test_python_api_rejects_unknown_view(self):
-        with self.assertRaisesRegex(ValueError, "Choose map, system, plot or list"):
+        with self.assertRaisesRegex(ValueError, "Choose map, system, gravity, plot or list"):
             render_voyager(view="unknown")
 
     def test_viewer_filters_are_reversible_and_font_is_embedded(self):

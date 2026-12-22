@@ -34,6 +34,15 @@ _MODULES = {
     "survey-samples.js": "surveySamples",
     "survey-runner.js": "runSurveySearch",
     "survey-search.js": "createSurveySearch",
+    "gravity-engine.js": "simulateGravity",
+    "gravity-stage.js": "createGravityStage",
+    "gravity-plot.js": "gravityPlot",
+    "gravity-panel.js": "gravityPanel",
+    "gravity-sweep.js": "gravitySweep",
+    "gravity-data.js": "gravityData",
+    "gravity-runner.js": "runGravity",
+    "gravity-export.js": "gravityExport",
+    "gravity-view.js": "createGravity",
     "voyager-view.js": "createVoyager",
 }
 
@@ -151,8 +160,8 @@ def render_voyager(
     """Return a standalone HTML explorer with optional initial filters."""
     data = json.loads(_asset("voyager-data.json"))
     initial, matches = _select(data, planet, within, method, year, size)
-    if view not in ("map", "system", "plot", "list"):
-        raise ValueError("Choose map, system, plot or list")
+    if view not in ("map", "system", "gravity", "plot", "list"):
+        raise ValueError("Choose map, system, gravity, plot or list")
     if view != "map":
         initial["view"] = view
     if not matches:
@@ -186,7 +195,7 @@ def render_voyager(
     url = "data:font/woff2;base64," + base64.b64encode(font).decode()
     css = "/*!\n" + _asset("Inter-LICENSE.txt") + "\n*/\n"
     css += _asset("studio.css").replace("./inter.woff2", url)
-    css += _asset("voyager.css") + _asset("resonance.css")
+    css += _asset("voyager.css") + _asset("resonance.css") + _asset("gravity.css")
     return (
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -206,8 +215,12 @@ def render_voyager(
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="starweave voyager", description=__doc__)
     parser.add_argument(
+        "--verify-gravity", type=Path, metavar="REPORT.json",
+        help="Independently integrate and check a Gravity snapshot",
+    )
+    parser.add_argument(
         "--view",
-        choices=("map", "system", "plot", "list"),
+        choices=("map", "system", "gravity", "plot", "list"),
         help="Initial HTML view (default map)",
     )
     parser.add_argument(
@@ -230,11 +243,23 @@ def main(argv: list[str]) -> int:
     parser.add_argument(
         "--out",
         type=Path,
-        default=Path("voyager.html"),
+        default=None,
         help="Portable .html (default voyager.html), .csv or .json table",
     )
     args = parser.parse_args(argv)
-    path = args.out
+    if args.verify_gravity is not None:
+        from .gravity_check import MAX_BYTES, check_gravity
+
+        if any(value is not None for name, value in vars(args).items()
+               if name != "verify_gravity"):
+            parser.error("--verify-gravity takes only a snapshot file")
+        try:
+            with args.verify_gravity.open("rb") as source:
+                print(check_gravity(source.read(MAX_BYTES + 1)))
+            return 0
+        except (ValueError, OSError) as exc:
+            parser.error(str(exc))
+    path = args.out or Path("voyager.html")
     suffix = path.suffix.lower()
     filters = dict(
         planet=args.planet,

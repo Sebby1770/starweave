@@ -52,6 +52,7 @@ jobs:
           npm run test:survey
           npm run test:voyager
           npm run test:resonance
+          npm run test:gravity
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/site

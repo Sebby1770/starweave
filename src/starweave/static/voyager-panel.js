@@ -18,9 +18,11 @@ export function voyagerPanel(root, tools, icon) {
         <div class="vyModes" role="group" aria-label="View">
           <button id="vyMapTab">${icon('spark')}Star map</button>
           <button id="vySystemTab">${icon('orrery')}System</button>
+          <button id="vyGravityTab">${icon('planet')}Gravity</button>
           <button id="vyPlotTab">${icon('layers')}Plot</button>
           <button id="vyListTab">${icon('library')}Catalog</button>
         </div>
+        <div id="gvMenu" hidden></div>
         <div id="rsMenu" hidden></div>
         <div class="vyFilters">
           ${select('Range', 'Distance from the Sun in light-years')}
@@ -48,6 +50,7 @@ export function voyagerPanel(root, tools, icon) {
           </div>
           <button id="vyJourney" hidden></button>
         </div>
+        <div id="vyGravityView" hidden></div>
         <div id="vySystemView" hidden></div>
         <div id="vyPlotView" hidden>
           <div class="vyPlotHead">
@@ -65,6 +68,7 @@ export function voyagerPanel(root, tools, icon) {
         </div>
         <div id="vyTip" hidden></div>
       </div>
+      <div id="gvDeck" hidden></div>
       <div id="rsDeck" hidden></div>
       <div class="vyTimeline">
         <div class="vyYearBox">
@@ -80,6 +84,7 @@ export function voyagerPanel(root, tools, icon) {
         <div class="vyDiscovered"><strong id="vyDelta"></strong> discovered<br>that year</div>
       </div>
     </div>
+    <section id="gvSide" aria-label="Gravity experiment" hidden></section>
     <section class="vySide" aria-label="Planet details">
       <div id="vyEmpty" hidden><p>No planets match these filters.</p><button class="bordered" id="vyRestore">Reset filters</button></div>
       <div id="vyDetails">
