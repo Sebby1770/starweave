@@ -5,6 +5,8 @@ using Python 3.10 or later. From a checkout, run these in the repository root.
 
 ```sh
 PYTHONPATH=src python3 -m starweave voyager --out voyager.html
+PYTHONPATH=src python3 -m starweave voyager --view gravity --out gravity.html
+PYTHONPATH=src python3 -m starweave voyager --verify-gravity examples/gravity.json
 PYTHONPATH=src python3 -m starweave voyager --view system --planet "TRAPPIST-1 e" --out system.html
 PYTHONPATH=src python3 -m starweave voyager --planet "TRAPPIST-1 e" --within 100 --out nearby.html
 PYTHONPATH=src python3 -m starweave voyager --within 100 --method Transit --size small --out small.csv
@@ -21,7 +23,8 @@ place of `PYTHONPATH=src python3 -m starweave voyager`.
   With no arguments, the command writes `voyager.html` and the map starts
   within 100 light-years. Specifying a filter without `--within` opens the
   full distance range. Use `--view system` to open the
-  [orbital player and transit simulation](resonance.md). The other choices
+  [orbital player and transit simulation](resonance.md) or `--view gravity`
+  to [run a gravitational experiment](gravity.md). The other choices
   are `map` (default), `plot` and `list`. The Python equivalent is
   `render_voyager(view="system", planet="TRAPPIST-1 e")`. Only HTML
   accepts a view. The player includes siblings outside the map filters.
@@ -31,6 +34,10 @@ place of `PYTHONPATH=src python3 -m starweave voyager`.
   includes the snapshot `date`, schema `version`, `columns` and an array
   of `rows` in that column order. Missing values are empty CSV cells or
   JSON `null`.
+- **Verification** accepts only `--verify-gravity FILE.json`. Use a Gravity
+  snapshot saved by the viewer. A catalog query has a different JSON
+  format. The [verifier](gravity-verification.md) recomputes the two
+  states locally and returns status 2 on failure.
 - Both tables retain the [source fields](voyager-data.md) and add
   `distance_ly`, the host distance in parsecs (`sy_dist`) multiplied by
   3.261563777. Extra digits from unit conversion carry no additional

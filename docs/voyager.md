@@ -43,6 +43,15 @@ Choose **Simulate transits** to test whether the same periods can be
 recovered from a noisy synthetic light curve. You can export the unmasked
 samples as CSV, save a still, hear the mix as a WAV or make a WebM clip.
 
+## Change an orbit
+
+Choose [Gravity](gravity.md) to vary the mass or initial speed of one
+planet and measure another planet’s response. **Experiments → Tug on a
+neighbor** changes TRAPPIST-1 c and tracks b. Compare the two paths,
+scan 81 combinations, or save a snapshot to [verify in Python](gravity-verification.md).
+The simulator uses the masses and periods in the catalog and illustrative
+starting positions. Some planets lack the measurements it needs.
+
 ## Plan a trip
 
 Open **Route → Near the Sun** on a fresh map. The five-stop sample starts

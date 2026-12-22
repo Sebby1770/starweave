@@ -1,13 +1,29 @@
 # Starweave
 
-**Hear seven planets orbit one star. Then try to recover their periods from starlight.**
+**What happens if one planet in a seven-planet system starts 3% faster?**
 
-[**Download Voyager**](examples/voyager.zip?raw=1) · [Play a system](docs/resonance.md) · [Run Studio](#run-studio) · [Search Kepler data](#recover-a-planets-period) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
+[**Download Voyager**](examples/voyager.zip?raw=1) · [Try Gravity](docs/gravity.md) · [Run Studio](#run-studio) · [Search Kepler data](#recover-a-planets-period) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
 
-![The seven planets of TRAPPIST-1 in Voyager, with a note for each orbit](docs/resonance.png)
+![Starweave Gravity comparing two trajectories of TRAPPIST-1 e above a live distance chart](docs/gravity.png)
 
-Unzip the download, open **Voyager.html** and choose **System**. Turn on
-sound. Each planet rings once per orbit, timed by its catalog period.
+Unzip the download, open **Voyager.html** and choose **Gravity**.
+Press **Play** to follow TRAPPIST-1 e. The dashed line shows its
+original path. The solid line shows what happens when it starts 3%
+faster. After 48.35 simulated days the two positions are **7.42 million km
+apart**. Switch **Track** to a neighboring planet to measure the effect
+on its orbit.
+
+Try **Scan** to compare 81 combinations of mass and speed. Play a run
+with sound, save the trajectories or export a film. The simulation works
+offline for **5,834 planets around 4,390 stars** with catalog masses and
+periods. Starting angles are illustrative.
+
+[Explore five experiments](docs/gravity.md) · [Inspect the physics](docs/gravity-method.md) · [Check a result with a second solver](docs/gravity-verification.md)
+
+## Listen to TRAPPIST-1
+
+Choose **System** and turn on sound. Each planet rings once per orbit,
+timed by its catalog period.
 Select **Solo e** to hear one planet or choose **Period ratios** to play
 a pair. Save a stereo WAV or a 20-second WebM. The viewer works offline.
 
@@ -133,6 +149,8 @@ in the running editor. You can also generate portable HTML files and a
 simulated light curve directly from a checkout.
 
 ```sh
+PYTHONPATH=src python3 -m starweave voyager --view gravity --out gravity.html
+PYTHONPATH=src python3 -m starweave voyager --verify-gravity examples/gravity.json
 PYTHONPATH=src python3 -m starweave voyager --view system --planet "TRAPPIST-1 e" --out system.html
 PYTHONPATH=src python3 -m starweave voyager --within 100 --method Transit --out nearby.csv
 PYTHONPATH=src python3 -m starweave survey --out survey.html
@@ -274,6 +292,7 @@ contact sheets, morph frames, ASCII art, zines, charts and the SQLite catalogue.
 
 | Question | Implementation |
 | --- | --- |
+| Do two independent solvers agree? | A [symplectic integrator](src/starweave/static/gravity-engine.js) advances every pair of bodies in the browser. [Python](src/starweave/gravity_check.py) reconstructs both runs with Runge–Kutta and [compares their positions and velocities](docs/gravity-verification.md). |
 | Can a search recover a known signal? | The [transit model](docs/resonance-method.md) integrates overlapping planet silhouettes. [Tests](tests/browser/resonance-model.js) cover every host and recover two injected periods through the same search used on telescope data. |
 | How does Voyager route between stars? | [Subset dynamic programming](src/starweave/static/voyager-catalog.js) solves an open path from the Sun. [Tests](tests/browser/voyager-catalog.js) compare the result with exhaustive search and cross-check every mapped CSV row against Python. |
 | How does Survey search unevenly spaced observations? | A [worker](src/starweave/static/survey-search.js) tracks the rolling median with a Fenwick tree, scans a uniform frequency grid and refines distinct peaks. [Tests](tests/browser/survey-search.js) cover gaps, multiple signals, harmonics and null cases. |
@@ -311,6 +330,7 @@ npm run test:search
 npm run test:survey
 VERIFY_PYTHON=python npm run test:voyager
 VERIFY_PYTHON=python npm run test:resonance
+VERIFY_PYTHON=python npm run test:gravity
 VERIFY_PYTHON=python npm run test:portable
 npm run test:orrery
 # Additional container and timing checks require ffmpeg and ffprobe.

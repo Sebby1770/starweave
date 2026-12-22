@@ -8,6 +8,12 @@ All notable changes to Starweave are documented here. The format is based on
 
 ### Added
 
+- [Gravity](docs/gravity.md) compares two N-body simulations in Voyager.
+  Change a planet’s mass or starting speed, track its neighbors and scan
+  81 combinations. Save trajectories, stills, stereo audio, movies or
+  replayable snapshots. Open it with `starweave voyager --view gravity`.
+- `starweave voyager --verify-gravity REPORT.json` checks both saved
+  states with an independent Python integrator.
 - Voyager’s System view turns catalog periods into animated orbits and
   stereo music. Compare adjacent period ratios, solo planets and export
   a captioned PNG, stereo WAV or synchronized WebM. Start the offline

@@ -37,6 +37,9 @@ flowchart LR
   Chart --> WebM
   Archive[Archive CSV] --> Snapshot[Verified JSON]
   Snapshot --> Voyager[Voyager map and route planner]
+  Voyager -->|periods and masses| Gravity[Pairwise gravity worker]
+  Gravity -->|sampled trajectories| Comparison[Charts, audio and film]
+  Gravity -->|JSON snapshot| GravityCheck[Python RK4 check]
   Voyager -->|Kepler target ID| BLS
   Voyager -->|seed and palette| Orbit
   CLI --> Survey[Portable Survey]
@@ -320,6 +323,22 @@ overlapping silhouettes before adding seeded noise. Only numeric arrays
 and settings cross the [search worker](../src/starweave/static/survey-runner.js)
 boundary. Changing inputs or closing the dialog cancels the active job.
 The same solver runs locally if worker creation fails.
+
+The [Gravity view](gravity.md) starts with the same illustrative phases
+as System. A [worker](../src/starweave/static/gravity-runner.js) runs
+the baseline and experiment with a [fourth-order symplectic solver](gravity-method.md).
+It transfers typed arrays of state and conservation diagnostics. Camera
+changes, seeking and tracking a different planet reuse those arrays.
+For a scan, the worker advances one case at a time and the viewer keeps
+only its summary. A new experiment cancels unfinished work.
+
+The [data adapter](../src/starweave/static/gravity-data.js) derives
+star-relative measurements from barycentric state. It interpolates
+crossings with cubic Hermite polynomials using position and velocity,
+then passes the event times to the same audio engine as System. An
+exported JSON snapshot carries just one sample. The browser replays it
+before loading, while [Python](gravity-verification.md) checks the
+sample with an independent integrator.
 
 The [single-file compiler](../src/starweave/voyager.py) embeds the snapshot
 and initial filters as inert JSON. It includes the same local rendering
