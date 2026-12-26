@@ -32,6 +32,9 @@ layer leaves the decision about whether to paint it with the seed.
 | --- | --- |
 | `studio [--open] [--port PORT]` | Open the editor on loopback. Default port 8741. |
 | `voyager [--view VIEW] [--planet NAME] [--within LY] [--method NAME] [--size CLASS] [--year YYYY] [--out FILE]` | Build an offline [Voyager](voyager.md) map or query the bundled archive as CSV or JSON. [Filters and units](voyager-cli.md). |
+| `voyager --view doppler [--planet NAME]` | [Fit archived stellar velocities](doppler.md) in a portable viewer. |
+| `voyager --rv-csv DATA.csv --star-mass SOLAR --out FILE.html` | Embed a local velocity table and stellar mass in an offline viewer. |
+| `voyager --verify-doppler REPORT.json` | [Refit a velocity report](doppler-verification.md) locally at its saved orbital geometry. |
 | `voyager --verify-gravity REPORT.json` | Independently [check a Gravity snapshot](gravity-verification.md) against the bundled catalog with a Python Runge–Kutta solver. |
 | `survey [--csv DATA] [--out survey.html]` | Generate [Survey](survey.md) as a single HTML file. Opening it runs the transit search. A supplied CSV is embedded in the file. |
 | `survey --verify REPORT.json` | Refit declared periods and check the selected events in exported analysis JSON. No network or browser required. |

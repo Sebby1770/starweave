@@ -37,6 +37,9 @@ flowchart LR
   Chart --> WebM
   Archive[Archive CSV] --> Snapshot[Verified JSON]
   Snapshot --> Voyager[Voyager map and route planner]
+  Keck[Keck velocity tables] --> Doppler[Weighted velocity search]
+  Doppler -->|timed predictions| Comparison
+  Doppler -->|JSON report| QR[Independent Python refit]
   Voyager -->|periods and masses| Gravity[Pairwise gravity worker]
   Gravity -->|sampled trajectories| Comparison[Charts, audio and film]
   Gravity -->|JSON snapshot| GravityCheck[Python RK4 check]
@@ -323,6 +326,14 @@ overlapping silhouettes before adding seeded noise. Only numeric arrays
 and settings cross the [search worker](../src/starweave/static/survey-runner.js)
 boundary. Changing inputs or closing the dialog cancels the active job.
 The same solver runs locally if worker creation fails.
+
+The [Doppler viewer](doppler.md) uses a [separate data bundle](doppler-data.md).
+A cancellable worker receives numeric velocities, uncertainties, times,
+stellar mass and search settings. The [solver](doppler-method.md) centers
+its time basis on the training interval and searches a uniform frequency
+grid. Its orbit evaluator supplies the chart, motion, audio and exported
+film. Each forecast comparison uses the same chronological split. Python
+checks the saved geometry and scores with a [weighted QR refit](doppler-verification.md).
 
 The [Gravity view](gravity.md) starts with the same illustrative phases
 as System. A [worker](../src/starweave/static/gravity-runner.js) runs

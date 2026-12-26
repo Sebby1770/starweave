@@ -5,6 +5,14 @@ The map, all measurements and the typeface are inside that file. You can
 also use [Voyager in Studio](http://127.0.0.1:8741/#voyager) to continue
 a search in Survey or make a fictional world in Orbit.
 
+## Measure an orbit
+
+Choose [Doppler](doppler.md) to fit real stellar velocities. Start with
+51 Peg and select **Test predictions**. Switch to GJ 876 and choose
+**Compare fits** to see how a second signal changes the forecast. You
+can also select 51 Peg b, GJ 876 b or HD 3651 b on the map and choose
+**Measure in Doppler**.
+
 ## Compare seven planets
 
 ![Voyager with TRAPPIST-1 e selected on a map of 329 nearby host stars](voyager.png)

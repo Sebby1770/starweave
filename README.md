@@ -1,12 +1,36 @@
 # Starweave
 
-**What happens if one planet in a seven-planet system starts 3% faster?**
+**Can 41 measurements of a star reveal a planet?**
 
-[**Download Voyager**](examples/voyager.zip?raw=1) · [Try Gravity](docs/gravity.md) · [Run Studio](#run-studio) · [Search Kepler data](#recover-a-planets-period) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
+[**Download Voyager**](examples/voyager.zip?raw=1) · [Try Doppler](docs/doppler.md) · [Run Studio](#run-studio) · [Search Kepler data](#recover-a-planets-period) · [Architecture](docs/architecture.md) · [CLI](docs/cli.md) · [HTTP API](docs/api.md)
+
+![Starweave Doppler animating one fitted orbit of 51 Peg b above its measured stellar velocities](docs/doppler.webp)
+
+Unzip the download, open **Voyager.html** and choose **Doppler**.
+Press the speaker to hear the pitch rise as 51 Peg approaches and fall
+as it recedes. The dots are [Keck telescope measurements](docs/doppler-data.md).
+The orbit and spectrum illustrate the fit.
+
+Starweave recovers a **4.23077-day orbit** without using the catalog
+period. Choose **Test predictions** to hide the last 11 measurements
+and repeat the search. The orbit predicts those velocities with a
+weighted error of **3.43 m/s**, compared with **39.07 m/s** for a
+constant velocity.
+
+Try **GJ 876 → Compare fits**. A more eccentric orbit follows the early
+observations more closely but misses the later ones by a wider margin.
+A second signal cuts the prediction error nearly in half compared with
+one circular orbit.
+
+[Explore three stars](docs/doppler.md) · [Read the algorithm](docs/doppler-method.md) · [Verify the fit in Python](docs/doppler-verification.md)
+
+## Change a planet’s orbit
+
+What happens if one planet in a seven-planet system starts 3% faster?
 
 ![Starweave Gravity comparing two trajectories of TRAPPIST-1 e above a live distance chart](docs/gravity.png)
 
-Unzip the download, open **Voyager.html** and choose **Gravity**.
+Choose **Gravity** in Voyager.
 Press **Play** to follow TRAPPIST-1 e. The dashed line shows its
 original path. The solid line shows what happens when it starts 3%
 faster. After 48.35 simulated days the two positions are **7.42 million km
@@ -149,6 +173,8 @@ in the running editor. You can also generate portable HTML files and a
 simulated light curve directly from a checkout.
 
 ```sh
+PYTHONPATH=src python3 -m starweave voyager --view doppler --out doppler.html
+PYTHONPATH=src python3 -m starweave voyager --verify-doppler examples/doppler.json
 PYTHONPATH=src python3 -m starweave voyager --view gravity --out gravity.html
 PYTHONPATH=src python3 -m starweave voyager --verify-gravity examples/gravity.json
 PYTHONPATH=src python3 -m starweave voyager --view system --planet "TRAPPIST-1 e" --out system.html
@@ -292,6 +318,7 @@ contact sheets, morph frames, ASCII art, zines, charts and the SQLite catalogue.
 
 | Question | Implementation |
 | --- | --- |
+| Which orbit predicts future velocities? | A [weighted frequency scan](docs/doppler-method.md) and Keplerian refinement use the first 75% of each time series. [Reproduce the comparison](scripts/validate_doppler.mjs) and check 48 reports with independent Python fits. |
 | Do two independent solvers agree? | A [symplectic integrator](src/starweave/static/gravity-engine.js) advances every pair of bodies in the browser. [Python](src/starweave/gravity_check.py) reconstructs both runs with Runge–Kutta and [compares their positions and velocities](docs/gravity-verification.md). |
 | Can a search recover a known signal? | The [transit model](docs/resonance-method.md) integrates overlapping planet silhouettes. [Tests](tests/browser/resonance-model.js) cover every host and recover two injected periods through the same search used on telescope data. |
 | How does Voyager route between stars? | [Subset dynamic programming](src/starweave/static/voyager-catalog.js) solves an open path from the Sun. [Tests](tests/browser/voyager-catalog.js) compare the result with exhaustive search and cross-check every mapped CSV row against Python. |
@@ -331,6 +358,7 @@ npm run test:survey
 VERIFY_PYTHON=python npm run test:voyager
 VERIFY_PYTHON=python npm run test:resonance
 VERIFY_PYTHON=python npm run test:gravity
+VERIFY_PYTHON=python npm run test:doppler
 VERIFY_PYTHON=python npm run test:portable
 npm run test:orrery
 # Additional container and timing checks require ffmpeg and ffprobe.

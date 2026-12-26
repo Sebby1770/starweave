@@ -8,6 +8,12 @@ All notable changes to Starweave are documented here. The format is based on
 
 ### Added
 
+- [Doppler](docs/doppler.md) fits orbits to 250 archived Keck measurements.
+  Compare forecasts, isolate a second signal, import local CSV data and
+  export charts, videos, audio, predictions and independently checkable fits.
+- `starweave voyager --view doppler` builds the offline viewer.
+  `--rv-csv` and `--star-mass` embed local observations. Check a saved
+  fit with `starweave voyager --verify-doppler REPORT.json`.
 - [Gravity](docs/gravity.md) compares two N-body simulations in Voyager.
   Change a planet’s mass or starting speed, track its neighbors and scan
   81 combinations. Save trajectories, stills, stereo audio, movies or

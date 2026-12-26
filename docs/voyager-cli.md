@@ -16,6 +16,21 @@ PYTHONPATH=src python3 -m starweave voyager --within 100 --year 1995 --out early
 After [installation](../README.md#run-studio), use `starweave voyager` in
 place of `PYTHONPATH=src python3 -m starweave voyager`.
 
+## Fit stellar velocities
+
+```sh
+starweave voyager --view doppler --planet "51 Peg b" --out doppler.html
+starweave voyager --verify-doppler examples/doppler.json
+starweave voyager --rv-csv scripts/data/hd-3651.csv --star-mass 0.799 --out local.html
+```
+
+The built-in targets are 51 Peg b, HD 3651 b and GJ 876 b. The
+[verifier](doppler-verification.md) accepts a Doppler report alone.
+Use `--rv-csv` with `--star-mass` in solar masses to embed a local
+[velocity table](doppler.md#explore-and-export) in an HTML viewer.
+Anyone with that HTML file can read the measurements. The Python
+equivalent is `render_voyager(view="doppler", rv_csv=text, star_mass=0.799)`.
+
 ## Explore or extract
 
 - **HTML** contains the full snapshot, viewer and font in a single file.
@@ -24,7 +39,8 @@ place of `PYTHONPATH=src python3 -m starweave voyager`.
   within 100 light-years. Specifying a filter without `--within` opens the
   full distance range. Use `--view system` to open the
   [orbital player and transit simulation](resonance.md) or `--view gravity`
-  to [run a gravitational experiment](gravity.md). The other choices
+  to [run a gravitational experiment](gravity.md). Use `--view doppler`
+  for [stellar velocities](doppler.md). The other choices
   are `map` (default), `plot` and `list`. The Python equivalent is
   `render_voyager(view="system", planet="TRAPPIST-1 e")`. Only HTML
   accepts a view. The player includes siblings outside the map filters.
@@ -34,7 +50,7 @@ place of `PYTHONPATH=src python3 -m starweave voyager`.
   includes the snapshot `date`, schema `version`, `columns` and an array
   of `rows` in that column order. Missing values are empty CSV cells or
   JSON `null`.
-- **Verification** accepts only `--verify-gravity FILE.json`. Use a Gravity
+- **Gravity verification** uses `--verify-gravity FILE.json`. Use a Gravity
   snapshot saved by the viewer. A catalog query has a different JSON
   format. The [verifier](gravity-verification.md) recomputes the two
   states locally and returns status 2 on failure.
