@@ -34,6 +34,15 @@ _MODULES = {
     "survey-samples.js": "surveySamples",
     "survey-runner.js": "runSurveySearch",
     "survey-search.js": "createSurveySearch",
+    "doppler-compare.js": "dopplerCompare",
+    "doppler-audio.js": "dopplerAudio",
+    "doppler-engine.js": "dopplerEngine",
+    "doppler-stage.js": "createDopplerStage",
+    "doppler-tools.js": "dopplerTools",
+    "doppler-charts.js": "dopplerCharts",
+    "doppler-panel.js": "dopplerPanel",
+    "doppler-export.js": "dopplerExport",
+    "doppler-view.js": "createDoppler",
     "gravity-engine.js": "simulateGravity",
     "gravity-stage.js": "createGravityStage",
     "gravity-plot.js": "gravityPlot",
@@ -156,12 +165,32 @@ def render_voyager(
     year: int | None = None,
     size: str | None = None,
     view: str = "map",
+    rv_csv: str | None = None,
+    star_mass: float | None = None,
+    rv_name: str = "Local CSV",
 ) -> str:
     """Return a standalone HTML explorer with optional initial filters."""
     data = json.loads(_asset("voyager-data.json"))
     initial, matches = _select(data, planet, within, method, year, size)
-    if view not in ("map", "system", "gravity", "plot", "list"):
-        raise ValueError("Choose map, system, gravity, plot or list")
+    if view not in ("map", "system", "gravity", "doppler", "plot", "list"):
+        raise ValueError("Choose map, system, gravity, doppler, plot or list")
+    velocities = json.loads(_asset("doppler-data.json"))
+    local = None
+    if rv_csv is not None:
+        from .doppler_csv import observations
+
+        if view != "doppler" or planet is not None or star_mass is None:
+            raise ValueError(
+                "Use a Doppler CSV with a stellar mass and no catalog planet"
+            )
+        local = observations(rv_csv, star_mass, rv_name)
+        initial["target"] = "local"
+    elif star_mass is not None:
+        raise ValueError("A stellar mass requires a Doppler CSV")
+    elif view == "doppler" and planet is not None:
+        choices = [s["planet"] for s in velocities]
+        if planet not in choices:
+            raise ValueError("Choose a Doppler target from " + ", ".join(choices))
     if view != "map":
         initial["view"] = view
     if not matches:
@@ -170,7 +199,9 @@ def render_voyager(
     # Keep all observations in an inert JSON block, independent of the
     # executable script and its digest. Users can clear filters offline.
     payload = json.dumps(
-        {"data": data, "initial": initial}, allow_nan=False, separators=(",", ":")
+        {"data": data, "initial": initial, "velocities": velocities, "local": local},
+        allow_nan=False,
+        separators=(",", ":"),
     ).replace("<", r"\u003c")
     blocks = []
     for filename, symbol in _MODULES.items():
@@ -181,10 +212,10 @@ def render_voyager(
         blocks.append(f"const {symbol}=(()=>{{\n{code}\nreturn {symbol}\n}})();")
     symbols = ",".join(_MODULES.values())
     blocks.append(
-        "const {data,initial}=JSON.parse(document.getElementById('voyagerData').textContent);\n"
+        "const {data,initial,velocities,local}=JSON.parse(document.getElementById('voyagerData').textContent);\n"
         "const view=createVoyager(document.getElementById('voyagerPage'),"
         "document.getElementById('voyagerTools'),"
-        f"{{data,initial,{symbols}}});\n"
+        f"{{data,initial,velocities,local,{symbols}}});\n"
         "const restore=()=>view.show(location.hash.startsWith('#voyager?')"
         "?location.hash.slice('#voyager?'.length):'');\n"
         "window.addEventListener('hashchange',restore);\nrestore();"
@@ -195,7 +226,12 @@ def render_voyager(
     url = "data:font/woff2;base64," + base64.b64encode(font).decode()
     css = "/*!\n" + _asset("Inter-LICENSE.txt") + "\n*/\n"
     css += _asset("studio.css").replace("./inter.woff2", url)
-    css += _asset("voyager.css") + _asset("resonance.css") + _asset("gravity.css")
+    css += (
+        _asset("voyager.css")
+        + _asset("resonance.css")
+        + _asset("gravity.css")
+        + _asset("doppler.css")
+    )
     return (
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=device-width,initial-scale=1">'
@@ -215,12 +251,32 @@ def render_voyager(
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="starweave voyager", description=__doc__)
     parser.add_argument(
-        "--verify-gravity", type=Path, metavar="REPORT.json",
+        "--rv-csv",
+        type=Path,
+        metavar="DATA.csv",
+        help="Embed a local time,rv,error table in a portable Doppler viewer",
+    )
+    parser.add_argument(
+        "--star-mass",
+        type=float,
+        metavar="SOLAR",
+        help="Host mass in solar masses for --rv-csv",
+    )
+    parser.add_argument(
+        "--verify-doppler",
+        type=Path,
+        metavar="REPORT.json",
+        help="Check a radial-velocity fit against its measurements",
+    )
+    parser.add_argument(
+        "--verify-gravity",
+        type=Path,
+        metavar="REPORT.json",
         help="Independently integrate and check a Gravity snapshot",
     )
     parser.add_argument(
         "--view",
-        choices=("map", "system", "gravity", "plot", "list"),
+        choices=("map", "system", "gravity", "doppler", "plot", "list"),
         help="Initial HTML view (default map)",
     )
     parser.add_argument(
@@ -247,15 +303,25 @@ def main(argv: list[str]) -> int:
         help="Portable .html (default voyager.html), .csv or .json table",
     )
     args = parser.parse_args(argv)
-    if args.verify_gravity is not None:
-        from .gravity_check import MAX_BYTES, check_gravity
+    if args.verify_gravity is not None or args.verify_doppler is not None:
+        if args.verify_gravity is not None:
+            from .gravity_check import MAX_BYTES, check_gravity as verify
 
-        if any(value is not None for name, value in vars(args).items()
-               if name != "verify_gravity"):
-            parser.error("--verify-gravity takes only a snapshot file")
+            flag = "verify_gravity"
+        else:
+            from .doppler_check import MAX_BYTES, check_doppler as verify
+
+            flag = "verify_doppler"
+
+        if any(value is not None for name, value in vars(args).items() if name != flag):
+            parser.error(
+                "--verify-gravity takes only a snapshot file"
+                if flag == "verify_gravity"
+                else "--verify-doppler takes only a report file"
+            )
         try:
-            with args.verify_gravity.open("rb") as source:
-                print(check_gravity(source.read(MAX_BYTES + 1)))
+            with getattr(args, flag).open("rb") as source:
+                print(verify(source.read(MAX_BYTES + 1)))
             return 0
         except (ValueError, OSError) as exc:
             parser.error(str(exc))
@@ -270,7 +336,33 @@ def main(argv: list[str]) -> int:
     )
     try:
         message = ""
-        if suffix == ".html":
+        if args.rv_csv is not None:
+            from .doppler_csv import MAX_CSV_BYTES
+
+            if (
+                suffix != ".html"
+                or args.view not in (None, "doppler")
+                or args.star_mass is None
+            ):
+                parser.error("Use --rv-csv with --star-mass and an HTML Doppler viewer")
+            if path.exists() and path.samefile(args.rv_csv):
+                parser.error(
+                    "Choose a separate output file to keep your observations intact"
+                )
+            with args.rv_csv.open("rb") as source:
+                raw = source.read(MAX_CSV_BYTES + 1)
+            if len(raw) > MAX_CSV_BYTES:
+                parser.error("Choose a CSV up to 2 MiB")
+            output = render_voyager(
+                **filters,
+                view="doppler",
+                rv_csv=raw.decode("utf-8"),
+                star_mass=args.star_mass,
+                rv_name=args.rv_csv.name,
+            )
+        elif args.star_mass is not None:
+            parser.error("--star-mass requires --rv-csv")
+        elif suffix == ".html":
             output = render_voyager(**filters, view=args.view or "map")
         elif suffix in {".csv", ".json"}:
             if args.view:

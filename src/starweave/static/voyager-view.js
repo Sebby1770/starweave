@@ -45,7 +45,7 @@ export function createVoyager(root, tools, drivers) {
   const dialog = $('Dialog'),
     content = $('Content')
   const ranges = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000, db.extent]
-  const modes = ['map', 'system', 'gravity', 'plot', 'list']
+  const modes = ['map', 'system', 'gravity', 'doppler', 'plot', 'list']
   let initialized = false,
     filters,
     view = 'map',
@@ -121,6 +121,12 @@ export function createVoyager(root, tools, drivers) {
   }
   const system = drivers.createResonance(workspace)
   const gravity = drivers.createGravity(workspace)
+  const doppler = drivers.createDoppler({
+    ...workspace,
+    visitHost(name) {
+      locate(db.byName.get(name), 'map')
+    },
+  })
   function spinMap(active) {
     spin = active
     map.setSpin(active)
@@ -136,6 +142,7 @@ export function createVoyager(root, tools, drivers) {
   function pause() {
     system.pause()
     gravity.pause()
+    doppler.pause()
     stopTime()
     clearInterval(journey)
     journey = 0
@@ -304,7 +311,8 @@ export function createVoyager(root, tools, drivers) {
     }
     system.display(view === 'system', selected)
     gravity.display(view === 'gravity', selected)
-    if (view === 'gravity') {
+    doppler.display(view === 'doppler')
+    if (view === 'gravity' || view === 'doppler') {
       root.querySelector('.vyFilters').hidden = root.querySelector('.vyTimeline').hidden = true
     }
     if (view === 'map') {
@@ -313,6 +321,7 @@ export function createVoyager(root, tools, drivers) {
     } else if (view === 'plot') chart()
     else if (view === 'list') table()
     details()
+    if (view === 'doppler') document.title = 'Doppler · Starweave Voyager'
   }
   function pick(p, focus = false) {
     if (!p) return
@@ -344,11 +353,13 @@ export function createVoyager(root, tools, drivers) {
     ['MapTab', 'map'],
     ['SystemTab', 'system'],
     ['GravityTab', 'gravity'],
+    ['DopplerTab', 'doppler'],
     ['PlotTab', 'plot'],
     ['ListTab', 'list'],
   ]) {
     $(id).onclick = () => {
       pause()
+      if (mode === 'doppler' && view !== mode) doppler.usePlanet(selected?.name)
       view = mode
       render()
       if (view === 'map') map.resize()
@@ -546,7 +557,8 @@ export function createVoyager(root, tools, drivers) {
       : 'One stop per host star'
     $('Visit').hidden = !visit
     $('Survey').hidden = !(survey && targets[p.name])
-    $('Extras').hidden = !visit && $('Survey').hidden
+    $('Measure').hidden = !drivers.velocities.some((s) => s.planet === p.name)
+    $('Extras').hidden = !visit && $('Survey').hidden && $('Measure').hidden
     $('Prev').disabled = $('Next').disabled = results.visible.length < 2
   }
   function step(dir) {
@@ -555,6 +567,7 @@ export function createVoyager(root, tools, drivers) {
   }
   $('Next').onclick = () => step(1)
   $('Prev').onclick = () => step(-1)
+  $('Measure').onclick = () => $('DopplerTab').click()
   $('Survey').onclick = () => survey(targets[selected.name])
   $('Visit').onclick = () => {
     const { name, temp } = selected
@@ -588,6 +601,7 @@ export function createVoyager(root, tools, drivers) {
   }
   text('Credit', 'NASA Exoplanet Archive · ' + data.date)
   $('Help').onclick = $('Credit').onclick = () => {
+    if (view === 'doppler') return doppler.guide()
     if (view === 'gravity') return gravity.guide()
     modal('About Voyager')
     message(
@@ -877,6 +891,7 @@ export function createVoyager(root, tools, drivers) {
     if (selected) params.set('planet', selected.name)
     if (view === 'system') system.share(params)
     if (view === 'gravity') gravity.share(params)
+    if (view === 'doppler') doppler.share(params)
     for (const p of stops) params.append('stop', p.name)
     return location.href.split('#')[0] + '#voyager?' + params
   }
@@ -887,7 +902,8 @@ export function createVoyager(root, tools, drivers) {
   $('Export').onclick = () => {
     modal('Export Voyager')
     const chart = view === 'plot'
-    if (view === 'gravity') gravity.exports()
+    if (view === 'doppler') doppler.exports()
+    else if (view === 'gravity') gravity.exports()
     else if (view === 'system') system.exports()
     else if (view !== 'list')
       content.append(
@@ -915,6 +931,10 @@ export function createVoyager(root, tools, drivers) {
       content.append(
         action('Route CSV · ordered stops', () => exportCsv(stops, 'route.csv'), 'route'),
       )
+    if (view === 'doppler' && !doppler.shareable()) {
+      message('Local observations stay on this device. Export a report to save the analysis.')
+      return
+    }
     if (location.protocol !== 'file:') {
       content.append(
         action(
@@ -970,6 +990,7 @@ export function createVoyager(root, tools, drivers) {
       if (['system', 'gravity'].includes(view) && selected && params.get('planet'))
         reveal([selected])
       if (view === 'gravity') gravity.restore(params)
+      if (view === 'doppler') doppler.restore(params)
       refresh(!!params.get('planet') && !stops.length)
       if (view === 'system') system.restore(params)
       if (view === 'map' && stops.length && routeVisible())
@@ -982,6 +1003,7 @@ export function createVoyager(root, tools, drivers) {
     pause() {
       pause()
       gravity.suspend()
+      doppler.suspend()
       if (dialog.open) dialog.close()
     },
   }

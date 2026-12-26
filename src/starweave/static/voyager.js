@@ -1,3 +1,12 @@
+import { dopplerCompare } from './doppler-compare.js'
+import { dopplerAudio } from './doppler-audio.js'
+import { dopplerEngine } from './doppler-engine.js'
+import { createDopplerStage } from './doppler-stage.js'
+import { dopplerTools } from './doppler-tools.js'
+import { dopplerCharts } from './doppler-charts.js'
+import { dopplerPanel } from './doppler-panel.js'
+import { dopplerExport } from './doppler-export.js'
+import { createDoppler } from './doppler-view.js'
 import { simulateGravity } from './gravity-engine.js'
 import { createGravityStage } from './gravity-stage.js'
 import { gravityPlot } from './gravity-plot.js'
@@ -38,10 +47,13 @@ export function voyagerWorkspace(enter, visit, survey) {
     loading,
     request = 0
   function loadCatalog() {
-    return fetch('./voyager-data.json').then((response) => {
+    async function load(name) {
+      const response = await fetch('./' + name + '.json')
       if (!response.ok) throw new Error('Catalog unavailable')
       return response.json()
-    })
+    }
+    // A missing velocity table should leave the atlas and local CSV fits usable.
+    return Promise.all([load('voyager-data'), load('doppler-data').catch(() => [])])
   }
   if (preloadVoyager) {
     loading = loadCatalog()
@@ -66,9 +78,19 @@ export function voyagerWorkspace(enter, visit, survey) {
       root.textContent = 'Loading the exoplanet catalog…'
       try {
         loading ??= loadCatalog()
-        const data = await loading
+        const [data, velocities] = await loading
         if (request !== current) return
         view = createVoyager(root, tools, {
+          velocities,
+          dopplerAudio,
+          dopplerCompare,
+          dopplerEngine,
+          createDopplerStage,
+          dopplerTools,
+          dopplerCharts,
+          dopplerPanel,
+          dopplerExport,
+          createDoppler,
           simulateGravity,
           createGravityStage,
           gravityPlot,

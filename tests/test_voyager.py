@@ -141,8 +141,41 @@ class VoyagerViewerTests(unittest.TestCase):
                     self.assertEqual(initial.get("view", "map"), view)
                     self.assertEqual(initial["planet"], planet)
 
+    def test_doppler_archive_selection_and_embedded_csv(self):
+        viewer = render_voyager(planet="GJ 876 b", view="doppler")
+        self.assertEqual(payload(viewer)["initial"]["planet"], "GJ 876 b")
+        with self.assertRaisesRegex(ValueError, "Doppler target"):
+            render_voyager(view="doppler", planet="TRAPPIST-1 e")
+        data = ROOT / "scripts/data/51-peg.csv"
+        unsafe = "</script><script>bad()"
+        html = render_voyager(
+            view="doppler", rv_csv=data.read_text(), rv_name=unsafe, star_mass=1.07
+        )
+        self.assertNotIn(unsafe, html)
+        self.assertEqual(payload(html)["local"]["name"], unsafe)
+        self.assertEqual(payload(html)["initial"]["target"], "local")
+        self.assertEqual(len(payload(html)["local"]["rv"]), 41)
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
+            path = Path(d) / "my.html"
+            args = ["voyager", "--rv-csv", str(data), "--out", str(path)]
+            self.assertEqual(main([*args, "--star-mass", "1.07"]), 0)
+            self.assertEqual(payload(path.read_text())["initial"]["view"], "doppler")
+            original = path.read_bytes()
+            for extra in (
+                [],
+                ["--star-mass", "nan"],
+                ["--star-mass", "1", "--view", "map"],
+                ["--star-mass", "1", "--planet", "51 Peg b"],
+            ):
+                with self.subTest(extra=extra), redirect_stderr(StringIO()):
+                    with self.assertRaises(SystemExit):
+                        main([*args, *extra])
+                    self.assertEqual(path.read_bytes(), original)
+
     def test_python_api_rejects_unknown_view(self):
-        with self.assertRaisesRegex(ValueError, "Choose map, system, gravity, plot or list"):
+        with self.assertRaisesRegex(
+            ValueError, "Choose map, system, gravity, doppler, plot or list"
+        ):
             render_voyager(view="unknown")
 
     def test_viewer_filters_are_reversible_and_font_is_embedded(self):
@@ -215,7 +248,13 @@ class VoyagerViewerTests(unittest.TestCase):
         with zipfile.ZipFile(ROOT / "examples" / "voyager.zip") as archive:
             self.assertCountEqual(
                 archive.namelist(),
-                ["Voyager.html", "Catalogue.md", "LICENSE.txt", "Inter-LICENSE.txt"],
+                [
+                    "Voyager.html",
+                    "Catalogue.md",
+                    "Doppler data.md",
+                    "LICENSE.txt",
+                    "Inter-LICENSE.txt",
+                ],
             )
             self.assertTrue(
                 archive.read("Voyager.html") == render_voyager().encode(),

@@ -53,6 +53,7 @@ jobs:
           npm run test:voyager
           npm run test:resonance
           npm run test:gravity
+          npm run test:doppler
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/site

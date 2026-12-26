@@ -33,6 +33,7 @@ jobs:
           starweave --recipe examples/vesper-ridge.json --out /tmp/frontier.svg
           starweave voyager --planet "TRAPPIST-1 e" --out /tmp/voyager.html
           starweave voyager --verify-gravity examples/gravity.json
+          starweave voyager --verify-doppler examples/doppler.json
           starweave voyager --within 100 --method Transit --out /tmp/transits.csv
           starweave survey --csv examples/kepler.csv --out /tmp/search.html
           starweave orrery --project examples/solara.json --out /tmp/solara.html
@@ -83,6 +84,7 @@ jobs:
           npm run test:voyager
           npm run test:resonance
           npm run test:gravity
+          npm run test:doppler
           npm run test:survey
           npm run test:portable
           npm run test:orrery
@@ -101,6 +103,7 @@ jobs:
           STUDIO_STATIC=1 node tests/browser/voyager.js
           STUDIO_STATIC=1 node tests/browser/resonance.js
           STUDIO_STATIC=1 node tests/browser/gravity.js
+          STUDIO_STATIC=1 node tests/browser/doppler.js
           STUDIO_STATIC=1 npm --prefix tests/browser run test:survey
           STUDIO_STATIC=1 npm --prefix tests/browser run test:orrery
           STUDIO_STATIC=1 npm --prefix tests/browser run test:orbit

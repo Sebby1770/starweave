@@ -60,6 +60,11 @@ class SiteBuildTests(unittest.TestCase):
                 "resonance.js",
                 "resonance.css",
                 *(f"resonance-{name}.js" for name in ("audio", "model", "stage", "lab", "film")),
+                "doppler.css",
+                "doppler-data.json",
+                *(f"doppler-{name}.js" for name in (
+                    "compare", "audio", "engine", "stage", "tools", "charts", "panel", "export", "view"
+                )),
                 "gravity.css",
                 *(f"gravity-{name}.js" for name in (
                     "engine", "stage", "data", "runner", "export", "view", "plot", "panel", "sweep"

@@ -19,9 +19,11 @@ export function voyagerPanel(root, tools, icon) {
           <button id="vyMapTab">${icon('spark')}Star map</button>
           <button id="vySystemTab">${icon('orrery')}System</button>
           <button id="vyGravityTab">${icon('planet')}Gravity</button>
+          <button id="vyDopplerTab">${icon('audio')}Doppler</button>
           <button id="vyPlotTab">${icon('layers')}Plot</button>
           <button id="vyListTab">${icon('library')}Catalog</button>
         </div>
+        <div id="dpMenu" hidden></div>
         <div id="gvMenu" hidden></div>
         <div id="rsMenu" hidden></div>
         <div class="vyFilters">
@@ -50,6 +52,7 @@ export function voyagerPanel(root, tools, icon) {
           </div>
           <button id="vyJourney" hidden></button>
         </div>
+        <div id="vyDopplerView" hidden></div>
         <div id="vyGravityView" hidden></div>
         <div id="vySystemView" hidden></div>
         <div id="vyPlotView" hidden>
@@ -68,6 +71,7 @@ export function voyagerPanel(root, tools, icon) {
         </div>
         <div id="vyTip" hidden></div>
       </div>
+      <div id="dpDeck" hidden></div>
       <div id="gvDeck" hidden></div>
       <div id="rsDeck" hidden></div>
       <div class="vyTimeline">
@@ -84,6 +88,7 @@ export function voyagerPanel(root, tools, icon) {
         <div class="vyDiscovered"><strong id="vyDelta"></strong> discovered<br>that year</div>
       </div>
     </div>
+    <section id="dpSide" aria-label="Doppler analysis" hidden></section>
     <section id="gvSide" aria-label="Gravity experiment" hidden></section>
     <section class="vySide" aria-label="Planet details">
       <div id="vyEmpty" hidden><p>No planets match these filters.</p><button class="bordered" id="vyRestore">Reset filters</button></div>
@@ -104,6 +109,7 @@ export function voyagerPanel(root, tools, icon) {
             <button id="vyCompare" class="bordered">${icon('compare')}Compare</button>
           </div>
           <div id="vyExtras">
+            <button class="link" id="vyMeasure">${icon('audio')}Measure in Doppler</button>
             <button class="link" id="vyVisit">${icon('globe')}Imagine in Orbit</button>
             <button class="link" id="vySurvey">${icon('transit')}Test in Survey</button>
           </div>
