@@ -5,6 +5,14 @@ The map, all measurements and the typeface are inside that file. You can
 also use [Voyager in Studio](http://127.0.0.1:8741/#voyager) to continue
 a search in Survey or make a fictional world in Orbit.
 
+## Measure an atmospheric feature
+
+Choose [Prism](prism.md) to explore four JWST transmission spectra.
+Select **Overlay** to compare two WASP-39 b transits or **Compare
+spectra** to repeat a measurement on HIP 67522 b and LHS 475 b.
+Select any of the three planets on the map and choose **Explore in Prism**
+to open its spectrum.
+
 ## Measure an orbit
 
 Choose [Doppler](doppler.md) to fit real stellar velocities. Start with

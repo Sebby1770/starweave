@@ -212,7 +212,7 @@ export function voyagerCatalog(data) {
       size: Object.hasOwn(matchSizes, size) ? size : '',
       planet: byName.get(params.get('planet')),
       stops,
-      view: ['system', 'gravity', 'doppler', 'plot', 'list'].includes(params.get('view'))
+      view: ['system', 'gravity', 'doppler', 'prism', 'plot', 'list'].includes(params.get('view'))
         ? params.get('view')
         : 'map',
     }

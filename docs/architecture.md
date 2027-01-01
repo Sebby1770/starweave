@@ -37,6 +37,10 @@ flowchart LR
   Chart --> WebM
   Archive[Archive CSV] --> Snapshot[Verified JSON]
   Snapshot --> Voyager[Voyager map and route planner]
+  Webb[JWST spectra] --> Prism[Weighted band contrast]
+  Prism -->|spectral bins| Comparison
+  Prism -->|shared noise| Trials[Correlated noise simulation]
+  Prism -->|JSON report| PrismCheck[Python contrast check]
   Keck[Keck velocity tables] --> Doppler[Weighted velocity search]
   Doppler -->|timed predictions| Comparison
   Doppler -->|JSON report| QR[Independent Python refit]
@@ -326,6 +330,14 @@ overlapping silhouettes before adding seeded noise. Only numeric arrays
 and settings cross the [search worker](../src/starweave/static/survey-runner.js)
 boundary. Changing inputs or closing the dialog cancels the active job.
 The same solver runs locally if worker creation fails.
+
+[Prism](prism.md) loads four [published spectra](prism-data.md) with
+the Voyager catalog. The [estimator](../src/starweave/static/prism-engine.js)
+retains the original wavelength sampling. A cached chart and procedurally
+shaded disk share one wavelength cursor with the stereo score and video
+export. A [noise simulation](prism-method.md) preserves dependence between
+overlapping measurements. The [Python reader](../src/starweave/prism.py)
+independently computes the reported contrast from archive or local rows.
 
 The [Doppler viewer](doppler.md) uses a [separate data bundle](doppler-data.md).
 A cancellable worker receives numeric velocities, uncertainties, times,

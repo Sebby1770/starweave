@@ -32,6 +32,9 @@ layer leaves the decision about whether to paint it with the seed.
 | --- | --- |
 | `studio [--open] [--port PORT]` | Open the editor on loopback. Default port 8741. |
 | `voyager [--view VIEW] [--planet NAME] [--within LY] [--method NAME] [--size CLASS] [--year YYYY] [--out FILE]` | Build an offline [Voyager](voyager.md) map or query the bundled archive as CSV or JSON. [Filters and units](voyager-cli.md). |
+| `voyager --view prism [--planet NAME]` | Measure bands in [published JWST spectra](prism.md) in a portable viewer. |
+| `voyager --spectrum ID --bands A B C D E F --out FILE.json` | [Fit a spectral band](voyager-cli.md#measure-a-spectral-band). Use `--spectrum-csv FILE` in place of `--spectrum ID` for local data. |
+| `voyager --verify-prism REPORT.json` | Recompute the fitted continuum, excess depth and uncertainty. |
 | `voyager --view doppler [--planet NAME]` | [Fit archived stellar velocities](doppler.md) in a portable viewer. |
 | `voyager --rv-csv DATA.csv --star-mass SOLAR --out FILE.html` | Embed a local velocity table and stellar mass in an offline viewer. |
 | `voyager --verify-doppler REPORT.json` | [Refit a velocity report](doppler-verification.md) locally at its saved orbital geometry. |

@@ -5,6 +5,8 @@ export function voyagerPanel(root, tools, icon) {
     `<button id="vy${id}" class="icon-only" aria-label="${title}" title="${title}">${icon(glyph)}</button>`
   const select = (id, title, options = '') =>
     `<label class="vySelect"><select id="vy${id}" aria-label="${title}" title="${title}">${options}</select>${icon('down')}</label>`
+  const prism =
+    '<svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-linejoin="round" stroke-width="1.8"><path d="M3 19 12 3l9 16H3ZM1 9l9 4 12-4m-12 4 13 1m-13-1 10 5"/></svg>'
   const search =
     '<svg class="icon" viewBox="0 0 24 24" fill="none" aria-hidden="true" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="M15 15l6 6"/></svg>'
   tools.innerHTML = `
@@ -20,9 +22,11 @@ export function voyagerPanel(root, tools, icon) {
           <button id="vySystemTab">${icon('orrery')}System</button>
           <button id="vyGravityTab">${icon('planet')}Gravity</button>
           <button id="vyDopplerTab">${icon('audio')}Doppler</button>
+          <button id="vyPrismTab">${prism}Prism</button>
           <button id="vyPlotTab">${icon('layers')}Plot</button>
           <button id="vyListTab">${icon('library')}Catalog</button>
         </div>
+        <div id="prMenu" hidden></div>
         <div id="dpMenu" hidden></div>
         <div id="gvMenu" hidden></div>
         <div id="rsMenu" hidden></div>
@@ -52,6 +56,7 @@ export function voyagerPanel(root, tools, icon) {
           </div>
           <button id="vyJourney" hidden></button>
         </div>
+        <div id="vyPrismView" hidden></div>
         <div id="vyDopplerView" hidden></div>
         <div id="vyGravityView" hidden></div>
         <div id="vySystemView" hidden></div>
@@ -71,6 +76,7 @@ export function voyagerPanel(root, tools, icon) {
         </div>
         <div id="vyTip" hidden></div>
       </div>
+      <div id="prDeck" hidden></div>
       <div id="dpDeck" hidden></div>
       <div id="gvDeck" hidden></div>
       <div id="rsDeck" hidden></div>
@@ -88,6 +94,7 @@ export function voyagerPanel(root, tools, icon) {
         <div class="vyDiscovered"><strong id="vyDelta"></strong> discovered<br>that year</div>
       </div>
     </div>
+    <section id="prSide" aria-label="Prism analysis" hidden></section>
     <section id="dpSide" aria-label="Doppler analysis" hidden></section>
     <section id="gvSide" aria-label="Gravity experiment" hidden></section>
     <section class="vySide" aria-label="Planet details">
@@ -109,6 +116,7 @@ export function voyagerPanel(root, tools, icon) {
             <button id="vyCompare" class="bordered">${icon('compare')}Compare</button>
           </div>
           <div id="vyExtras">
+            <button class="link" id="vyAtmosphere">${prism}Explore in Prism</button>
             <button class="link" id="vyMeasure">${icon('audio')}Measure in Doppler</button>
             <button class="link" id="vyVisit">${icon('globe')}Imagine in Orbit</button>
             <button class="link" id="vySurvey">${icon('transit')}Test in Survey</button>

@@ -9,6 +9,7 @@
     "test:search": "node survey-search.js && node ../../scripts/validate_survey.mjs",
     "test:voyager": "node voyager-catalog.js && node voyager.js",
     "test:resonance": "node resonance-model.js && node resonance-audio.js && node ../../scripts/validate_resonance.mjs && node resonance.js",
+    "test:prism": "node prism-engine.js && node ../../scripts/validate_prism.mjs && node prism.js",
     "test:doppler": "node doppler-engine.js && node doppler-audio.js && node ../../scripts/validate_doppler.mjs && node doppler.js",
     "test:gravity": "node gravity-engine.js && node gravity-data.js && node gravity.js",
     "test:survey": "node survey.js",

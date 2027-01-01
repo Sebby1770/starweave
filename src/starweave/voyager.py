@@ -16,6 +16,7 @@ from typing import Any
 
 LY_PER_PC = 3.261563777
 _SIZES = {"small": (0, 1.25), "medium": (1.25, 4), "large": (4, math.inf)}
+_VIEWS = ("map", "system", "gravity", "doppler", "prism", "plot", "list")
 _MODULES = {
     "icons.js": "icon",
     "voyager-map.js": "createVoyagerMap",
@@ -43,6 +44,14 @@ _MODULES = {
     "doppler-panel.js": "dopplerPanel",
     "doppler-export.js": "dopplerExport",
     "doppler-view.js": "createDoppler",
+    "prism-engine.js": "prismEngine",
+    "prism-trials.js": "prismTrials",
+    "prism-art.js": "drawLimb",
+    "prism-plot.js": "prismPlot",
+    "prism-export.js": "prismExport",
+    "prism-panel.js": "prismPanel",
+    "prism-dialogs.js": "prismDialogs",
+    "prism-view.js": "createPrism",
     "gravity-engine.js": "simulateGravity",
     "gravity-stage.js": "createGravityStage",
     "gravity-plot.js": "gravityPlot",
@@ -157,6 +166,42 @@ def query_voyager(
     return data
 
 
+def _configure_prism(
+    initial: dict,
+    spectra: list[dict],
+    spectrum: str | None,
+    spectrum_csv: str | None,
+    bands: list[float] | None,
+    continuum: str | None,
+) -> None:
+    from .prism import analyze_spectrum, load_spectrum
+
+    planet = initial["planet"]
+    if sum(x is not None for x in (planet, spectrum, spectrum_csv)) > 1:
+        raise ValueError("Choose one Prism planet, spectrum ID or spectrum CSV")
+    if spectrum_csv is not None:
+        selected = load_spectrum(spectrum_csv)
+        spectra.append(selected)
+    else:
+        field, value = ("planet", planet) if planet is not None else ("id", spectrum)
+        selected = next(
+            (s for s in spectra if value is None or s[field] == value), None
+        )
+        if selected is None:
+            choices = dict.fromkeys(s[field] for s in spectra)
+            raise ValueError(f"Choose a Prism {field} from " + ", ".join(choices))
+    initial["spectrum"] = selected["id"]
+    if continuum is not None:
+        if continuum not in ("linear", "flat"):
+            raise ValueError("Choose a linear or flat Prism baseline")
+        initial["continuum"] = continuum
+    if bands is not None:
+        # Reject empty or ambiguous windows here instead of allowing the
+        # browser to silently open its default experiment on a bad link.
+        analyze_spectrum(selected, bands, continuum or "linear")
+        initial["bands"] = ",".join(map(str, bands))
+
+
 def render_voyager(
     *,
     planet: str | None = None,
@@ -168,12 +213,23 @@ def render_voyager(
     rv_csv: str | None = None,
     star_mass: float | None = None,
     rv_name: str = "Local CSV",
+    spectrum: str | None = None,
+    spectrum_csv: str | None = None,
+    bands: list[float] | None = None,
+    continuum: str | None = None,
 ) -> str:
     """Return a standalone HTML explorer with optional initial filters."""
     data = json.loads(_asset("voyager-data.json"))
     initial, matches = _select(data, planet, within, method, year, size)
-    if view not in ("map", "system", "gravity", "doppler", "plot", "list"):
-        raise ValueError("Choose map, system, gravity, doppler, plot or list")
+    if view not in _VIEWS:
+        raise ValueError("Choose " + ", ".join(_VIEWS[:-1]) + " or " + _VIEWS[-1])
+    spectra = json.loads(_asset("prism-data.json"))["spectra"]
+    if view == "prism":
+        if any(x is not None for x in (within, method, year, size)):
+            raise ValueError("Catalog filters do not apply to Prism spectra")
+        _configure_prism(initial, spectra, spectrum, spectrum_csv, bands, continuum)
+    elif any(x is not None for x in (spectrum, spectrum_csv, bands, continuum)):
+        raise ValueError("Use the Prism view for spectra")
     velocities = json.loads(_asset("doppler-data.json"))
     local = None
     if rv_csv is not None:
@@ -199,7 +255,13 @@ def render_voyager(
     # Keep all observations in an inert JSON block, independent of the
     # executable script and its digest. Users can clear filters offline.
     payload = json.dumps(
-        {"data": data, "initial": initial, "velocities": velocities, "local": local},
+        {
+            "data": data,
+            "initial": initial,
+            "velocities": velocities,
+            "local": local,
+            "spectra": spectra,
+        },
         allow_nan=False,
         separators=(",", ":"),
     ).replace("<", r"\u003c")
@@ -212,10 +274,10 @@ def render_voyager(
         blocks.append(f"const {symbol}=(()=>{{\n{code}\nreturn {symbol}\n}})();")
     symbols = ",".join(_MODULES.values())
     blocks.append(
-        "const {data,initial,velocities,local}=JSON.parse(document.getElementById('voyagerData').textContent);\n"
+        "const payload=JSON.parse(document.getElementById('voyagerData').textContent);\n"
         "const view=createVoyager(document.getElementById('voyagerPage'),"
         "document.getElementById('voyagerTools'),"
-        f"{{data,initial,velocities,local,{symbols}}});\n"
+        f"{{...payload,{symbols}}});\n"
         "const restore=()=>view.show(location.hash.startsWith('#voyager?')"
         "?location.hash.slice('#voyager?'.length):'');\n"
         "window.addEventListener('hashchange',restore);\nrestore();"
@@ -231,6 +293,7 @@ def render_voyager(
         + _asset("resonance.css")
         + _asset("gravity.css")
         + _asset("doppler.css")
+        + _asset("prism.css")
     )
     return (
         '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
@@ -248,8 +311,80 @@ def render_voyager(
     )
 
 
+def _read_csv(source: Path, output: Path, limit: int) -> str:
+    if output.exists() and output.samefile(source):
+        raise ValueError(
+            "Choose a separate output file to keep your observations intact"
+        )
+    with source.open("rb") as stream:
+        raw = stream.read(limit + 1)
+    if len(raw) > limit:
+        raise ValueError("Choose a CSV up to 2 MiB")
+    return raw.decode("utf-8")
+
+
+def _prism_output(args: argparse.Namespace, path: Path) -> str:
+    from .prism import MAX_BYTES, analyze_spectrum, get_spectrum, load_spectrum
+
+    if args.view not in (None, "prism") or args.rv_csv or args.star_mass is not None:
+        raise ValueError("Use spectrum options only with Prism")
+    if any(x is not None for x in (args.within, args.method, args.year, args.size)):
+        raise ValueError("Catalog filters do not apply to Prism spectra")
+    text = _read_csv(args.spectrum_csv, path, MAX_BYTES) if args.spectrum_csv else None
+    if path.suffix.lower() == ".html":
+        return render_voyager(
+            view="prism",
+            planet=args.planet,
+            spectrum=args.spectrum,
+            spectrum_csv=text,
+            bands=args.bands,
+            continuum=args.continuum,
+        )
+    if path.suffix.lower() != ".json":
+        raise ValueError("Choose an .html viewer or a .json Prism report")
+    if args.view is not None or args.planet is not None:
+        raise ValueError("Use --view or --planet only with a Prism HTML viewer")
+    if args.bands is None or (args.spectrum is None and text is None):
+        raise ValueError(
+            "Prism reports require --bands with --spectrum or --spectrum-csv"
+        )
+    data = load_spectrum(text) if text is not None else get_spectrum(args.spectrum)
+    report = analyze_spectrum(data, args.bands, args.continuum or "linear")
+    return json.dumps(report, indent=2, allow_nan=False) + "\n"
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="starweave voyager", description=__doc__)
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument(
+        "--spectrum",
+        metavar="ID",
+        help="Select a bundled Prism spectrum, e.g. wasp-39-prism",
+    )
+    source.add_argument(
+        "--spectrum-csv",
+        type=Path,
+        metavar="DATA.csv",
+        help="Embed a local wavelength_um,depth_ppm,error_ppm table in Prism",
+    )
+    parser.add_argument(
+        "--bands",
+        type=float,
+        nargs=6,
+        metavar=("A", "B", "C", "D", "E", "F"),
+        help="Prism windows in µm for left continuum, feature and right continuum",
+    )
+    parser.add_argument(
+        "--continuum",
+        choices=("linear", "flat"),
+        help="Prism continuum model (default linear)",
+    )
+    parser.add_argument(
+        "--verify-prism",
+        type=Path,
+        metavar="REPORT.json",
+        help="Refit and check the contrast in a Prism spectrum report",
+    )
     parser.add_argument(
         "--rv-csv",
         type=Path,
@@ -276,7 +411,7 @@ def main(argv: list[str]) -> int:
     )
     parser.add_argument(
         "--view",
-        choices=("map", "system", "gravity", "doppler", "plot", "list"),
+        choices=_VIEWS,
         help="Initial HTML view (default map)",
     )
     parser.add_argument(
@@ -300,11 +435,15 @@ def main(argv: list[str]) -> int:
         "--out",
         type=Path,
         default=None,
-        help="Portable .html (default voyager.html), .csv or .json table",
+        help="Portable .html (default voyager.html), .csv or .json table, or .json Prism report with --bands",
     )
     args = parser.parse_args(argv)
-    if args.verify_gravity is not None or args.verify_doppler is not None:
-        if args.verify_gravity is not None:
+    if args.verify_prism or args.verify_gravity or args.verify_doppler:
+        if args.verify_prism:
+            from .prism import MAX_BYTES, check_prism as verify
+
+            flag = "verify_prism"
+        elif args.verify_gravity:
             from .gravity_check import MAX_BYTES, check_gravity as verify
 
             flag = "verify_gravity"
@@ -314,11 +453,8 @@ def main(argv: list[str]) -> int:
             flag = "verify_doppler"
 
         if any(value is not None for name, value in vars(args).items() if name != flag):
-            parser.error(
-                "--verify-gravity takes only a snapshot file"
-                if flag == "verify_gravity"
-                else "--verify-doppler takes only a report file"
-            )
+            kind = "snapshot" if flag == "verify_gravity" else "report"
+            parser.error(f"--{flag.replace('_', '-')} takes only a {kind} file")
         try:
             with getattr(args, flag).open("rb") as source:
                 print(verify(source.read(MAX_BYTES + 1)))
@@ -336,7 +472,12 @@ def main(argv: list[str]) -> int:
     )
     try:
         message = ""
-        if args.rv_csv is not None:
+        if args.view == "prism" or any(
+            x is not None
+            for x in (args.spectrum, args.spectrum_csv, args.bands, args.continuum)
+        ):
+            output = _prism_output(args, path)
+        elif args.rv_csv is not None:
             from .doppler_csv import MAX_CSV_BYTES
 
             if (
@@ -345,18 +486,10 @@ def main(argv: list[str]) -> int:
                 or args.star_mass is None
             ):
                 parser.error("Use --rv-csv with --star-mass and an HTML Doppler viewer")
-            if path.exists() and path.samefile(args.rv_csv):
-                parser.error(
-                    "Choose a separate output file to keep your observations intact"
-                )
-            with args.rv_csv.open("rb") as source:
-                raw = source.read(MAX_CSV_BYTES + 1)
-            if len(raw) > MAX_CSV_BYTES:
-                parser.error("Choose a CSV up to 2 MiB")
             output = render_voyager(
                 **filters,
                 view="doppler",
-                rv_csv=raw.decode("utf-8"),
+                rv_csv=_read_csv(args.rv_csv, path, MAX_CSV_BYTES),
                 star_mass=args.star_mass,
                 rv_name=args.rv_csv.name,
             )

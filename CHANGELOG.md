@@ -8,6 +8,12 @@ All notable changes to Starweave are documented here. The format is based on
 
 ### Added
 
+- [Prism](docs/prism.md) brings 837 JWST measurements to Voyager. Compare
+  atmospheric features across four spectra, adjust the continuum, test a
+  contrast against simulated noise and export charts, data and scored films.
+- `starweave voyager --view prism` builds an offline viewer. Use
+  `--spectrum` or `--spectrum-csv` with `--bands` to generate a report.
+  Reopen it in Prism or check it with `--verify-prism`.
 - [Doppler](docs/doppler.md) fits orbits to 250 archived Keck measurements.
   Compare forecasts, isolate a second signal, import local CSV data and
   export charts, videos, audio, predictions and independently checkable fits.

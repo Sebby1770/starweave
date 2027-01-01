@@ -13,6 +13,9 @@ def main() -> None:
     # module cannot truncate the checked-in demo.
     contents = {
         "Voyager.html": render_voyager().encode(),
+        "Prism data.md": (ROOT / "docs" / "prism-data.md").read_bytes().replace(
+            b"](../", b"](https://github.com/Sebby1770/starweave/blob/main/"
+        ),
         "Doppler data.md": (ROOT / "docs" / "doppler-data.md").read_bytes().replace(
             b"](../", b"](https://github.com/Sebby1770/starweave/blob/main/"
         ),

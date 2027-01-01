@@ -1,3 +1,11 @@
+import { prismDialogs } from './prism-dialogs.js'
+import { prismEngine } from './prism-engine.js'
+import { prismTrials } from './prism-trials.js'
+import { drawLimb } from './prism-art.js'
+import { prismPlot } from './prism-plot.js'
+import { prismExport } from './prism-export.js'
+import { prismPanel } from './prism-panel.js'
+import { createPrism } from './prism-view.js'
 import { dopplerCompare } from './doppler-compare.js'
 import { dopplerAudio } from './doppler-audio.js'
 import { dopplerEngine } from './doppler-engine.js'
@@ -53,7 +61,13 @@ export function voyagerWorkspace(enter, visit, survey) {
       return response.json()
     }
     // A missing velocity table should leave the atlas and local CSV fits usable.
-    return Promise.all([load('voyager-data'), load('doppler-data').catch(() => [])])
+    return Promise.all([
+      load('voyager-data'),
+      load('doppler-data').catch(() => []),
+      load('prism-data')
+        .then((data) => data.spectra)
+        .catch(() => []),
+    ])
   }
   if (preloadVoyager) {
     loading = loadCatalog()
@@ -78,10 +92,19 @@ export function voyagerWorkspace(enter, visit, survey) {
       root.textContent = 'Loading the exoplanet catalog…'
       try {
         loading ??= loadCatalog()
-        const [data, velocities] = await loading
+        const [data, velocities, spectra] = await loading
         if (request !== current) return
         view = createVoyager(root, tools, {
           velocities,
+          spectra,
+          prismDialogs,
+          prismEngine,
+          prismTrials,
+          drawLimb,
+          prismPlot,
+          prismExport,
+          prismPanel,
+          createPrism,
           dopplerAudio,
           dopplerCompare,
           dopplerEngine,

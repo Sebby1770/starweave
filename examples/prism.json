@@ -1,0 +1,24 @@
+{
+  "schema": "starweave.prism.v1",
+  "source": "wasp-39-prism",
+  "windows": [
+    3.75,
+    3.96,
+    4.22,
+    4.46,
+    4.55,
+    4.75
+  ],
+  "baseline": "linear",
+  "result": {
+    "counts": [
+      10,
+      13,
+      8
+    ],
+    "level": 21372.667955429824,
+    "slope": 722.6728471037827,
+    "excess": 1086.6366863435899,
+    "error": 58.87720404859523
+  }
+}

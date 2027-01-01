@@ -54,6 +54,7 @@ jobs:
           npm run test:resonance
           npm run test:gravity
           npm run test:doppler
+          npm run test:prism
       - uses: actions/upload-pages-artifact@v4
         with:
           path: dist/site

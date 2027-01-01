@@ -172,9 +172,62 @@ class VoyagerViewerTests(unittest.TestCase):
                         main([*args, *extra])
                     self.assertEqual(path.read_bytes(), original)
 
+    def test_prism_archive_selection_and_embedded_csv(self):
+        path = ROOT / "scripts/data/prism/wasp-39-g395h.csv"
+        with tempfile.TemporaryDirectory() as d, redirect_stdout(StringIO()):
+            viewer = Path(d) / "my.html"
+            for options, source in (
+                (["--view", "prism"], "wasp-39-prism"),
+                (["--view", "prism", "--planet", "LHS 475 b"], "lhs-475-g395h"),
+                (["--spectrum", "wasp-39-g395h"], "wasp-39-g395h"),
+                (["--spectrum-csv", str(path)], "local"),
+            ):
+                with self.subTest(source=source):
+                    bands = ["3.8", "4.0", "4.2", "4.5", "4.7", "4.9"]
+                    args = [
+                        "voyager",
+                        *options,
+                        "--continuum",
+                        "flat",
+                        "--bands",
+                        *bands,
+                        "--out",
+                        str(viewer),
+                    ]
+                    self.assertEqual(main(args), 0)
+                    data = payload(viewer.read_text(encoding="utf-8"))
+                    initial = data["initial"]
+                    self.assertEqual(initial["view"], "prism")
+                    self.assertEqual(initial["spectrum"], source)
+                    self.assertEqual(initial["bands"], ",".join(bands))
+                    self.assertEqual(initial["continuum"], "flat")
+                    spectra = {s["id"]: s for s in data["spectra"]}
+                    if source == "local":
+                        self.assertEqual(
+                            spectra[source]["rows"], spectra["wasp-39-g395h"]["rows"]
+                        )
+                    else:
+                        self.assertNotIn("local", spectra)
+                    if "--planet" in options:
+                        self.assertEqual(initial["planet"], spectra[source]["planet"])
+
+    def test_python_api_rejects_conflicting_spectrum_inputs(self):
+        for options in (
+            dict(view="map", spectrum="wasp-39-prism"),
+            dict(view="prism", spectrum="unknown"),
+            dict(view="prism", planet="TRAPPIST-1 e"),
+            dict(view="prism", planet="WASP-39 b", spectrum="lhs-475-g395h"),
+            dict(view="prism", spectrum="wasp-39-prism", spectrum_csv=""),
+            dict(view="prism", within=100),
+            dict(view="prism", continuum="cubic"),
+            dict(view="prism", bands=[10, 11, 12, 13, 14, 15]),
+        ):
+            with self.subTest(options=options), self.assertRaises(ValueError):
+                render_voyager(**options)
+
     def test_python_api_rejects_unknown_view(self):
         with self.assertRaisesRegex(
-            ValueError, "Choose map, system, gravity, doppler, plot or list"
+            ValueError, "Choose map, system, gravity, doppler, prism, plot or list"
         ):
             render_voyager(view="unknown")
 
@@ -252,6 +305,7 @@ class VoyagerViewerTests(unittest.TestCase):
                     "Voyager.html",
                     "Catalogue.md",
                     "Doppler data.md",
+                    "Prism data.md",
                     "LICENSE.txt",
                     "Inter-LICENSE.txt",
                 ],
@@ -272,5 +326,13 @@ class VoyagerViewerTests(unittest.TestCase):
                 )
             )
             self.assertEqual(archive.read("Catalogue.md"), docs)
+            self.assertEqual(
+                archive.read("Prism data.md"),
+                (ROOT / "docs/prism-data.md")
+                .read_bytes()
+                .replace(
+                    b"](../", b"](https://github.com/Sebby1770/starweave/blob/main/"
+                ),
+            )
 
             self.assertIn(b"SIL OPEN FONT LICENSE", archive.read("Inter-LICENSE.txt"))

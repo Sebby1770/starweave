@@ -16,6 +16,42 @@ PYTHONPATH=src python3 -m starweave voyager --within 100 --year 1995 --out early
 After [installation](../README.md#run-studio), use `starweave voyager` in
 place of `PYTHONPATH=src python3 -m starweave voyager`.
 
+## Measure a spectral band
+
+```sh
+starweave voyager --view prism --planet "WASP-39 b" --out prism.html
+starweave voyager --spectrum wasp-39-g395h --continuum flat --out g395h.html
+starweave voyager --spectrum-csv scripts/data/prism/lhs-475-g395h.csv --out local.html
+starweave voyager --spectrum wasp-39-prism --bands 3.75 3.96 4.22 4.46 4.55 4.75 --out report.json
+starweave voyager --verify-prism report.json
+```
+
+For HTML, choose a planet with a spectrum, a specific archived observation
+or a local [spectrum CSV](prism.md#take-the-analysis-with-you). A planet
+name opens the first matching observation. The available IDs are
+`wasp-39-prism`, `wasp-39-g395h`, `hip-67522-g395h` and `lhs-475-g395h`.
+Prism has its own observations. Catalog distance, method, year and size
+filters do not apply.
+
+For JSON, supply either `--spectrum` or `--spectrum-csv` with `--bands`.
+The six numbers are consecutive pairs of inclusive boundaries in µm
+for the left reference, the band and the right reference. The continuum
+defaults to `linear`. The same options can initialize an HTML viewer.
+The verifier accepts only the report path. It prints the three counts,
+excess depth and formal uncertainty and exits with status 2 for a mismatch.
+
+```python
+from starweave.prism import analyze_spectrum, get_spectrum
+from starweave.voyager import render_voyager
+
+windows = [3.75, 3.96, 4.22, 4.46, 4.55, 4.75]
+report = analyze_spectrum(get_spectrum("wasp-39-prism"), windows)
+html = render_voyager(view="prism", spectrum="wasp-39-prism", bands=windows)
+```
+
+Local reports and viewers contain all the uploaded observations. See the
+[calculation and verification limits](prism-method.md) before sharing.
+
 ## Fit stellar velocities
 
 ```sh
@@ -40,11 +76,11 @@ equivalent is `render_voyager(view="doppler", rv_csv=text, star_mass=0.799)`.
   full distance range. Use `--view system` to open the
   [orbital player and transit simulation](resonance.md) or `--view gravity`
   to [run a gravitational experiment](gravity.md). Use `--view doppler`
-  for [stellar velocities](doppler.md). The other choices
+  for [stellar velocities](doppler.md) or `--view prism` for [spectra](prism.md). The other choices
   are `map` (default), `plot` and `list`. The Python equivalent is
   `render_voyager(view="system", planet="TRAPPIST-1 e")`. Only HTML
   accepts a view. The player includes siblings outside the map filters.
-- **CSV** and **JSON** include only matching planets with positions, sorted
+- **Catalog CSV** and **catalog JSON** include only matching planets with positions, sorted
   by increasing distance and then planet name. Without filters, these
   formats include every mappable planet. CSV has one header row. JSON
   includes the snapshot `date`, schema `version`, `columns` and an array
